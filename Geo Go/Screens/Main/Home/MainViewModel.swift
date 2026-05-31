@@ -56,7 +56,6 @@ final class MainViewModel: ObservableObject{
         startMainLocationTimer()
     }
     
-    
     private var generateResponse: GenerateResponse?
     
     func initMain() {
@@ -84,10 +83,7 @@ final class MainViewModel: ObservableObject{
             .sink { [weak self] coordinate in
                 guard let self = self else { return }
                 self.location = coordinate
-                
-                
                 checkAndSendLocationUpdate(coordinate)
-                
                 if FLAG_LOCATION_REQUESTED {
                     self.selectedLocation = coordinate
                     reverseGeocodeIfNeeded(lat: coordinate.latitude, lon: coordinate.longitude)

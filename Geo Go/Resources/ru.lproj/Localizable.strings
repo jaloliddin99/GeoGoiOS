@@ -171,3 +171,14 @@
 
 "payment_via_card" = "Оплата картой:";
 "payment_via_cash" = "Оплата наличными:";
+
+"door_to_door" = "От двери до двери";
+"turn_on_air_conditioner" = "Включите кондиционер";
+"smoking_lounge" = "Зона для курения";
+"battery_charging" = "Зарядка батареи";
+"gas_should_be_given" = "Необходимо заправить газ";
+"with_usb_charger" = "С USB-зарядкой";
+"car_with_luggage_needed" = "Нужна машина с багажом";
+"car_with_roof_luggage_needed" = "Нужна машина с багажником на крыше";
+"must_deliver_alcohol" = "Вы должны доставить алкоголь";
+"extra_person" = "Есть дополнительный пассажир";

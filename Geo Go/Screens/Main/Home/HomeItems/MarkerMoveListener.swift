@@ -7,7 +7,7 @@
 
 import SwiftUI
 import Combine
-@_spi(Experimental) import MapboxMaps
+import MapboxMaps
 import Turf
 import CoreLocation
 
@@ -43,6 +43,18 @@ struct CustomMapView: UIViewRepresentable {
     }
     
     private func setupOrnaments(mapView: MapView) {
+        
+        
+        
+        let locale = Locale.current
+        let settingsService = SettingsServiceFactory.getInstance(storageType: .persistent)
+        switch settingsService.set(key: MapboxCommonSettings.language, value: "\(locale)") {
+            case .success:
+                print("Successfully set MapboxCommonSettings.language \(locale)")
+            case .failure(let error):
+                assertionFailure("Failed to set MapboxCommonSettings.language with error: \(error)")
+        }
+
         let ornamentOptions = OrnamentOptions(
             scaleBar: ScaleBarViewOptions(visibility: .hidden),
             compass: CompassViewOptions(visibility: .hidden),
@@ -54,6 +66,7 @@ struct CustomMapView: UIViewRepresentable {
         mapView.gestures.options.pinchEnabled = false
         mapView.ornaments.options = ornamentOptions
     }
+    
     class Coordinator: NSObject {
         var parent: CustomMapView
         
@@ -66,7 +79,11 @@ struct CustomMapView: UIViewRepresentable {
             self.parent = parent
         }
         
+        
         func subscribeToRouteCoordinates(_ viewModel: MainViewModel, mapView: MapView) {
+            
+        
+
             viewModel.$routeCoordinates
                 .compactMap { $0 }
                 .sink { coor in
