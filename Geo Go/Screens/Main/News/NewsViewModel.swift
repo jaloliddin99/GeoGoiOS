@@ -19,7 +19,7 @@ final class NewsViewModel : ObservableObject {
     }
     
     func getAllNews() {
-        let url = UserDefaults.standard.string(forKey: Constants.clientNews)!
+        let url = UserDefaults.standard.string(forKey: Constants.clientNews) ?? ""
         NetworkService.shared.sendRequest(
             url: url,
             params: ["lan": DataHolder.lang],

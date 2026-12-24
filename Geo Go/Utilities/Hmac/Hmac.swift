@@ -32,11 +32,11 @@ class NaiveHmacSigner {
         return formatter.string(from: Date())
     }
 
-    static func authSignature(id: Int, key: String, method: String, path: String) -> String {
+    /// `date` must be the text that goes into the Date header: the server signs that text again and compares.
+    static func authSignature(id: Int, key: String, method: String, path: String, date: String) -> String {
         let identity = String(id)
         guard let secret = Data(base64Encoded: key) else { return "Invalid key" }
         
-        let date = dateSignature()
         let nonce = String(Int(Date().timeIntervalSince1970 * 1000))
         
         let data = method + path + date + nonce

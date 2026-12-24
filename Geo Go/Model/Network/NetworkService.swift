@@ -13,7 +13,7 @@ class NetworkService {
     static let shared = NetworkService()
     
     private let cache = NSCache<NSString, UIImage>()
-    private let baseUrl = "http://botmaker.uz:7777/server/get"
+    private let baseUrl = "https://api.geogo.io/server/get"
     
     func sendRequest<T: Decodable>(
         url: String? = nil,
@@ -60,60 +60,41 @@ class NetworkService {
             request.httpBody = body
         }
         
-        if isPrintable{
-            print("Url Data \(url)")
-        }
-        
         let task = URLSession.shared.dataTask(with: request) { data, response, error in
-            
-            if let error = error {
-                print("❌ Error: \(error.localizedDescription)")
-                return
-            }
-            
-            if let httpResponse = response as? HTTPURLResponse {
-                print("✅ Status Code: \(httpResponse.statusCode)")
-                print("📦 Headers: \(httpResponse.allHeaderFields)")
-            }
-            
-            if let data = data, let responseBody = String(data: data, encoding: .utf8) {
-                print("📄 Response Body: \(responseBody)")
-            }
+            let status = (response as? HTTPURLResponse)?.statusCode
+            Self.log(method, url, status, always: isPrintable)
 
-            
-            if error != nil {
+            guard error == nil, let status else {
                 completed(.failure(.unableToComplete))
                 return
             }
-           
-            guard let httpResponse = response as? HTTPURLResponse, (200..<300).contains(httpResponse.statusCode) else {
-                
+            guard (200..<300).contains(status) else {
                 completed(.failure(.invalidResponse))
                 return
             }
-            
-            
             guard let data = data else {
                 completed(.failure(.invalidData))
                 return
             }
-            
-            if isPrintable{
-                if let jsonString = String(data: data, encoding: .utf8) {
-                    print("Raw JSON response: \(jsonString)")
-                }
-            }
-           
+
             do {
                 let decodedResponse = try JSONDecoder().decode(T.self, from: data)
                 completed(.success(decodedResponse))
             } catch {
-               // print("Error occurred: \(error)")
                 completed(.failure(.invalidData))
             }
         }
         
         task.resume()
+    }
+
+    /// Only which request was answered and how. Answers carry login keys, phones and addresses, so they are never logged.
+    private static func log(_ method: String, _ url: URL, _ status: Int?, always: Bool) {
+        #if DEBUG
+        let failed = status.map { !(200..<300).contains($0) } ?? true
+        guard always || failed else { return }
+        print("\(method) \(url.host ?? "")\(url.path): \(status.map(String.init) ?? "no answer")")
+        #endif
     }
     
     

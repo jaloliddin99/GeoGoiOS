@@ -114,11 +114,7 @@ struct ProfileScreen: View {
         .alert("confirm_logout_title".localize(), isPresented: $showLogoutAlert) {
             
             Button("confirm_button".localize(), role: .destructive) {
-                UserDefaults.standard.setValue(false, forKey: Constants.isUserLoggedIn)
-                if let appDomain = Bundle.main.bundleIdentifier {
-                    UserDefaults.standard.removePersistentDomain(forName: appDomain)
-                    UserDefaults.standard.synchronize()
-                }
+                viewModel.signOut()
                 navigateToAccessScreen.toggle()
                 
             }
@@ -144,8 +140,8 @@ struct ProfileScreen: View {
     
     func ProfileImageView(viewModel: MainViewModel) -> some View{
         VStack(alignment: .center){
-            let baseUrl = UserDefaults.standard.value(forKey: Constants.baseUrl)!
-            let userName = UserDefaults.standard.string(forKey: Constants.USER_NAME)!
+            let baseUrl = UserDefaults.standard.string(forKey: Constants.baseUrl) ?? ""
+            let userName = UserDefaults.standard.string(forKey: Constants.USER_NAME) ?? ""
             let url = "\(baseUrl)/bosh/get_photo.php?type=client&phone="
             let finalUrl = "\(url)\(getUserPhone())"
             

@@ -19,9 +19,9 @@ final class DiscountVm: ObservableObject {
     private var generateResponse: GenerateResponse?
     
     func initMain() {
-        let url = UserDefaults.standard.string(forKey: Constants.clientApi)!
+        let url = UserDefaults.standard.string(forKey: Constants.clientApi) ?? ""
         let userId = UserDefaults.standard.integer(forKey: Constants.userLoginId)
-        let userToken = UserDefaults.standard.string(forKey: Constants.userLoginKey)!
+        let userToken = UserDefaults.standard.string(forKey: Constants.userLoginKey) ?? ""
         generateResponse = GenerateResponse(userId: userId, userToken: userToken, mainUrl: url)
     }
     
@@ -68,7 +68,7 @@ final class DiscountVm: ObservableObject {
     @Published var getDiscountsResponse:  [NewsData]?
 
     func getDiscounts() {
-        let url = UserDefaults.standard.string(forKey: Constants.clientNews)!.replacing("news", with: "discount")
+        let url = (UserDefaults.standard.string(forKey: Constants.clientNews) ?? "").replacing("news", with: "discount")
 
         NetworkService.shared.sendRequest(
             url: url,
@@ -138,7 +138,7 @@ final class DiscountVm: ObservableObject {
                 case .success(let response):
                     if let appetizers = response as? PromoCodeResponse {
                         self.postPromoCodeResponse = appetizers
-                        let userPhone = UserDefaults.standard.string(forKey: Constants.USER_PHONE)!
+                        let userPhone = UserDefaults.standard.string(forKey: Constants.USER_PHONE) ?? ""
                         postPromocodeToSecondServer(body: RequestPromoCode(
                             date: getCurrentDate(),
                                    phone: userPhone,
@@ -174,9 +174,6 @@ final class DiscountVm: ObservableObject {
             return
         }
         
-        if let jsonString = String(data: requestBodyData, encoding: .utf8) {
-            print("Create body: \(jsonString)")
-        }
         isLoading = true
         
         NetworkService.shared.sendRequest(

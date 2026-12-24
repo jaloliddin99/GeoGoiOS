@@ -54,7 +54,7 @@ class GenerateResponse {
         for methodGenerate in list {
             if methodGenerate.id == id {
                 let data = NaiveHmacSigner.dateSignature()
-                let hmac = NaiveHmacSigner.authSignature(id: userId, key: userToken, method: methodGenerate.type, path: methodGenerate.url)
+                let hmac = NaiveHmacSigner.authSignature(id: userId, key: userToken, method: methodGenerate.type, path: methodGenerate.url, date: data)
                 let responseUrl = (id == "history") ? "\(mainUrl)\(methodGenerate.url.replacingOccurrences(of: "/api", with: ""))?offset=0&length=16" : "\(mainUrl)\(methodGenerate.url.replacingOccurrences(of: "/api", with: ""))"
                 generateReturn = GenerateReturn(data: data, hmac: hmac, url: responseUrl)
             }
@@ -77,12 +77,12 @@ class GenerateResponse {
           case "payment":
               method = "GET"
               pathSuffix = "payment-methods"
+          case "coming":
+              method = "GET"
+              pathSuffix = "orders/\(orderId)/coming"
           case "cancelOrder":
               method = "DELETE"
               pathSuffix = "orders/\(orderId)"
-          case "feedback":
-              method = "POST"
-              pathSuffix = "orders/\(id)/feedback" 
           case "getOrderDetails":
               method = "GET"
               pathSuffix = "orders/\(orderId)"
@@ -93,7 +93,7 @@ class GenerateResponse {
               method = "GET"
               pathSuffix = "orders/\(orderId)/finished"
           case "editOrderRoute":
-              method = "POST"
+              method = "PUT"
               pathSuffix = "orders/\(orderId)/route"
           case "editOptions":
               method = "POST"
@@ -102,11 +102,27 @@ class GenerateResponse {
               return generateReturn
           }
 
-          let hmac = NaiveHmacSigner.authSignature(id: userId, key: userToken, method: method, path: "/api/client/mobile/1.0/\(pathSuffix)")
+          let hmac = NaiveHmacSigner.authSignature(id: userId, key: userToken, method: method, path: "/api/client/mobile/1.0/\(pathSuffix)", date: data)
           let responseUrl = "\(mainUrl)/client/mobile/1.0/\(pathSuffix)"
           
           generateReturn = GenerateReturn(data: data, hmac: hmac, url: responseUrl)
           return generateReturn
       }
+
+    /// The server compares the rating's signature with version 1.1 of the path; everything else about an order is 1.0.
+    func signFeedback(orderId: Int64) -> GenerateReturn {
+        sign("POST", "/client/mobile/1.1/orders/\(orderId)/feedback")
+    }
+
+    /// The tracking server passes this signature on to the main one, which decides whether the order is this passenger's.
+    func signTracking(orderId: Int64) -> GenerateReturn {
+        sign("GET", "/client/mobile/2.2/orders/\(orderId)")
+    }
+
+    private func sign(_ method: String, _ path: String) -> GenerateReturn {
+        let date = NaiveHmacSigner.dateSignature()
+        let hmac = NaiveHmacSigner.authSignature(id: userId, key: userToken, method: method, path: "/api" + path, date: date)
+        return GenerateReturn(data: date, hmac: hmac, url: mainUrl + path)
+    }
 
 }

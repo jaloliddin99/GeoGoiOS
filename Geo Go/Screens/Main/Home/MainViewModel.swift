@@ -65,7 +65,12 @@ final class MainViewModel: ObservableObject {
         let url = UserDefaults.standard.string(forKey: Constants.clientApi) ?? ""
         let userId = UserDefaults.standard.integer(forKey: Constants.userLoginId)
         let userToken = UserDefaults.standard.string(forKey: Constants.userLoginKey) ?? ""
-        
+
+        // Nobody has logged in yet: every request would be refused.
+        guard !url.isEmpty, !userToken.isEmpty else {
+            generateResponse = nil
+            return
+        }
         generateResponse = GenerateResponse(userId: userId, userToken: userToken, mainUrl: url)
         getClientOrders()
         
@@ -73,6 +78,38 @@ final class MainViewModel: ObservableObject {
         getBonusResponse(lat: DataHolder.location.latitude, lon: DataHolder.location.longitude)
     }
     
+    /// Call once the login has been saved. This object lives as long as the app, so it was made without one.
+    func signedIn() {
+        isProfileDeleted = nil
+        initMain()
+        attachUser()
+        serviceTariffRequest()
+    }
+
+    /// Forgets the passenger: what is saved, and what this object still holds.
+    func signOut() {
+        generateResponse = nil
+        updateLocationSharing(false)
+        setDefaults()
+        DataHolder.orderId = 0
+        locationHolder = []
+        addressHistoryResponse = nil
+        sOrderInfo = nil
+        sDriverRealTimeData = nil
+        tariff = nil
+        image = nil
+        bonusResponse = Self.noBonus
+        if let appDomain = Bundle.main.bundleIdentifier {
+            UserDefaults.standard.removePersistentDomain(forName: appDomain)
+        }
+        UserDefaults.standard.set(false, forKey: Constants.isUserLoggedIn)
+    }
+
+    /// The app loads much on its own; being offline is then no reason for an alert on every request.
+    private func showProblem(_ error: APError) {
+        if case .unableToComplete = error { return }
+        alertItem = AlertContext.item(for: error)
+    }
     
     var FLAG_LOCATION_REQUESTED: Bool = false
     
@@ -196,16 +233,7 @@ final class MainViewModel: ObservableObject {
                     
                     
                 case .failure(let error):
-                    switch error {
-                        case .invalidURL:
-                            alertItem = AlertContext.invalidURL
-                        case .invalidResponse:
-                            alertItem = AlertContext.invalidResponse
-                        case .invalidData:
-                            alertItem = AlertContext.invalidData
-                        case .unableToComplete:
-                            alertItem = AlertContext.unableToComplete
-                    }
+                    showProblem(error)
             }
         }
     }
@@ -238,16 +266,7 @@ final class MainViewModel: ObservableObject {
                         self.addressHistoryResponse = appetizers
                     }
                 case .failure(let error):
-                    switch error {
-                        case .invalidURL:
-                            alertItem = AlertContext.invalidURL
-                        case .invalidResponse:
-                            alertItem = AlertContext.invalidResponse
-                        case .invalidData:
-                            alertItem = AlertContext.invalidData
-                        case .unableToComplete:
-                            alertItem = AlertContext.unableToComplete
-                    }
+                    showProblem(error)
             }
         }
     }
@@ -395,16 +414,7 @@ final class MainViewModel: ObservableObject {
                     }
                     
                 case .failure(let error):
-                    switch error {
-                        case .invalidURL:
-                            alertItem = AlertContext.invalidURL
-                        case .invalidResponse:
-                            alertItem = AlertContext.invalidResponse
-                        case .invalidData:
-                            alertItem = AlertContext.invalidData
-                        case .unableToComplete:
-                            alertItem = AlertContext.unableToComplete
-                    }
+                    showProblem(error)
             }
         }
     }
@@ -472,16 +482,7 @@ final class MainViewModel: ObservableObject {
                     }
                     
                 case .failure(let error):
-                    switch error {
-                        case .invalidURL:
-                            alertItem = AlertContext.invalidURL
-                        case .invalidResponse:
-                            alertItem = AlertContext.invalidResponse
-                        case .invalidData:
-                            alertItem = AlertContext.invalidData
-                        case .unableToComplete:
-                            alertItem = AlertContext.unableToComplete
-                    }
+                    showProblem(error)
             }
         }
     }
@@ -527,7 +528,8 @@ final class MainViewModel: ObservableObject {
     }
     
     
-    @Published var bonusResponse: BonusResponse = BonusResponse(balance: 0, capabilities: Capabilities(type: "min-max", min: 0, max: 0))
+    private static let noBonus = BonusResponse(balance: 0, capabilities: Capabilities(type: "min-max", min: 0, max: 0))
+    @Published var bonusResponse: BonusResponse = noBonus
     
     func getBonusResponse(lat: Double, lon: Double) {
         guard let responseDetails = generateResponse?.generateHmacData(id: "bonuses") else { return }
@@ -567,9 +569,6 @@ final class MainViewModel: ObservableObject {
         guard let requestBodyData = try? JSONEncoder().encode(createOrderRequest) else {
             return
         }
-        if let jsonString = String(data: requestBodyData, encoding: .utf8) {
-            print("Create body: \(jsonString)")
-        }
         self.isLoading = true
         isShowBonusDialog = false
         NetworkService.shared.sendRequest(
@@ -598,10 +597,10 @@ final class MainViewModel: ObservableObject {
                         self.createOrder = appetizers
                         DataHolder.orderId = appetizers.id
                         getOrderDetails(orderId: appetizers.id)
-                        
-                        
                     }
-                case .failure(_): break
+                case .failure(let error):
+                    // The passenger pressed the button and is waiting: say so, whatever the reason.
+                    alertItem = AlertContext.item(for: error)
             }
         }
     }
@@ -641,16 +640,7 @@ final class MainViewModel: ObservableObject {
                     }
                     
                 case .failure(let error):
-                    switch error {
-                        case .invalidURL:
-                            alertItem = AlertContext.invalidURL
-                        case .invalidResponse:
-                            alertItem = AlertContext.invalidResponse
-                        case .invalidData:
-                            alertItem = AlertContext.invalidData
-                        case .unableToComplete:
-                            alertItem = AlertContext.unableToComplete
-                    }
+                    showProblem(error)
             }
         }
     }
@@ -677,16 +667,7 @@ final class MainViewModel: ObservableObject {
                         filterClientOrders(res: res)
                     }
                 case .failure(let error):
-                    switch error {
-                        case .invalidURL:
-                            alertItem = AlertContext.invalidURL
-                        case .invalidResponse:
-                            alertItem = AlertContext.invalidResponse
-                        case .invalidData:
-                            alertItem = AlertContext.invalidData
-                        case .unableToComplete:
-                            alertItem = AlertContext.unableToComplete
-                    }
+                    showProblem(error)
             }
         }
     }
@@ -784,25 +765,11 @@ final class MainViewModel: ObservableObject {
         DispatchQueue.main.async {
             switch result {
                 case .success:
-                    UserDefaults.standard.setValue(false, forKey: Constants.isUserLoggedIn)
+                    self.signOut()
                     self.isProfileDeleted = true
-                    
-                    if let appDomain = Bundle.main.bundleIdentifier {
-                        UserDefaults.standard.removePersistentDomain(forName: appDomain)
-                        UserDefaults.standard.synchronize()
-                    }
                    
                 case .failure(let error):
-                    switch error {
-                        case .invalidURL:
-                            self.alertItem = AlertContext.invalidURL
-                        case .invalidResponse:
-                            self.alertItem = AlertContext.invalidResponse
-                        case .invalidData:
-                            self.alertItem = AlertContext.invalidData
-                        case .unableToComplete:
-                            self.alertItem = AlertContext.unableToComplete
-                    }
+                    self.showProblem(error)
             }
         }
     }

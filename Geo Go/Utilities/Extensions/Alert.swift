@@ -17,6 +17,15 @@ struct AlertItem: Identifiable {
 }
 
 struct AlertContext {
+    static func item(for error: APError) -> AlertItem {
+        switch error {
+        case .invalidURL: return invalidURL
+        case .invalidResponse: return invalidResponse
+        case .invalidData: return invalidData
+        case .unableToComplete: return unableToComplete
+        }
+    }
+
     static let invalidData = AlertItem(
         title: Text("alert_title_server_error".localize()),
         message: Text("alert_message_invalid_data".localize()),

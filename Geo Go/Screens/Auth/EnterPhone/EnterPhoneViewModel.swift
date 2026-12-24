@@ -28,7 +28,7 @@ final class EnterPhoneViewModel : ObservableObject{
             
 
         NetworkService.shared.sendRequest(
-            url: UserDefaults().string(forKey: Constants.clientApi)!+"/client/mobile/1.0/registration/submit",
+            url: (UserDefaults.standard.string(forKey: Constants.clientApi) ?? "")+"/client/mobile/1.0/registration/submit",
             body: requestBodyData,
             method: "POST",
             headers: ["Accept-Language": DataHolder.lang,

@@ -17,9 +17,9 @@ final class OrderGoViewModel: ObservableObject{
     private var generateResponse: GenerateResponse?
 
     func initMain() {
-        let url = UserDefaults.standard.string(forKey: Constants.clientApi)!
+        let url = UserDefaults.standard.string(forKey: Constants.clientApi) ?? ""
         let userId = UserDefaults.standard.integer(forKey: Constants.userLoginId)
-        let userToken = UserDefaults.standard.string(forKey: Constants.userLoginKey)!
+        let userToken = UserDefaults.standard.string(forKey: Constants.userLoginKey) ?? ""
         
         generateResponse = GenerateResponse(userId: userId, userToken: userToken, mainUrl: url)
         

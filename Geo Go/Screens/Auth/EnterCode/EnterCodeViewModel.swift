@@ -20,6 +20,7 @@ final class EnterCodeViewModel: ObservableObject{
             
             UserDefaults.standard.set(Constants.DEFAULT_ID, forKey: Constants.userLoginId)
             UserDefaults.standard.set(Constants.DEFAULT_KEY, forKey: Constants.userLoginKey)
+            MainViewModel.shared.signedIn()
             UserDefaults.standard.set(true, forKey: Constants.isUserLoggedIn)
             
             self.response = ConfirmMessageResponse(
@@ -29,7 +30,7 @@ final class EnterCodeViewModel: ObservableObject{
             return
         }
         NetworkService.shared.sendRequest(
-            url: UserDefaults().string(forKey: Constants.baseUrl)!+"/api/client/mobile/1.0/registration/confirm",
+            url: (UserDefaults.standard.string(forKey: Constants.baseUrl) ?? "")+"/api/client/mobile/1.0/registration/confirm",
             params: ["id": id, "code": code],
             method: "GET",
             headers: ["Accept-Language": "uz",
@@ -50,6 +51,7 @@ final class EnterCodeViewModel: ObservableObject{
                     
                     UserDefaults.standard.set(confirmResponse.id, forKey: Constants.userLoginId)
                     UserDefaults.standard.set(confirmResponse.key, forKey: Constants.userLoginKey)
+                    MainViewModel.shared.signedIn()
                     UserDefaults.standard.set(true, forKey: Constants.isUserLoggedIn)
                 }
                 

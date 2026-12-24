@@ -9,7 +9,7 @@ import Foundation
 import UIKit
 
 func formatNumberWithSpaces(_ number: Double) -> String {
-    return "\(number) \(UserDefaults.standard.string(forKey: Constants.sign)!.lowercased())"
+    return "\(number) \(getCurrencySymbol())"
 }
 
 func getFontHeight(_ fontSize: CGFloat, _ weight: UIFont.Weight) -> CGFloat {
@@ -18,7 +18,7 @@ func getFontHeight(_ fontSize: CGFloat, _ weight: UIFont.Weight) -> CGFloat {
 }
 
 func getCurrencySymbol() -> String {
-    return UserDefaults.standard.string(forKey: Constants.sign)!.lowercased()
+    return (UserDefaults.standard.string(forKey: Constants.sign) ?? "").lowercased()
 }
 
 
