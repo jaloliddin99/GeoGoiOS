@@ -14,6 +14,8 @@ import SocketIO
 final class ChatViewModel: ObservableObject{
     
     @Published var messageObserver: [MessageObject] = []
+    @Published var isTyping = false
+    @Published var connectionError: String?
    
     init() {
         setupSocket()
@@ -21,30 +23,27 @@ final class ChatViewModel: ObservableObject{
     
     private var socketManager: SocketManager!
     var socket: SocketIOClient!
+    private let chatBaseURL = "https://chat.uz.taxi"
+    private var activeOrderId: String = ""
+    private var chatToken: String = ""
     
     
     private func setupSocket() {
         socketManager = SocketManager(
-            socketURL: URL(string: "http://185.224.219.1:3007")!,
+            socketURL: URL(string: chatBaseURL)!,
             config: [
                 .log(false),
                 .compress,
-                .connectParams(["EIO": "2"]),
                 .forceWebsockets(true),
                 .reconnects(true)
             ]
         )
         socket = socketManager.defaultSocket
         socket.on(clientEvent: .connect) { _, _ in
-            guard let phone = UserDefaults.standard.string(forKey: Constants.USER_PHONE) else { return }
-          
-            print("chat socket connected ")
-            guard let carNum = UserDefaults.standard.string(forKey: Constants.DRIVER_CAR_NUM) else { return }
-            
-            guard let fcmToken = UserDefaults.standard.string(forKey: "fcmToken") else { return }
-            
-            self.setupChat(DataHolder.orderId, carNum, phone, fcmToken)
-            self.startObserving(phone)
+            self.joinOrderChat()
+        }
+        socket.on(clientEvent: .error) { [weak self] data, _ in
+            self?.connectionError = data.first as? String ?? "Chat socket error"
         }
         connect()
     }
@@ -62,136 +61,204 @@ final class ChatViewModel: ObservableObject{
         socket.removeAllHandlers()
     }
     
-    
-    func setupChat(_ orderId: Int64, _ carNumber: String, _ phone: String, _ fToken: String) {
-        print("setupChat started with orderId: \(orderId), carNumber: \(carNumber), phone: \(phone), fToken: \(fToken) ")
-
-        let addUser: [String: Any] = [
-            "userId": orderId,
-            "userLan": DataHolder.lang,
-            "firebaseToken": fToken
-        ]
-        socket.emit("addUser", addUser)
-        
+    func configure(orderId: Int64) {
+        activeOrderId = "\(orderId)"
+        chatToken = UserDefaults.standard.string(forKey: "chatToken")
+            ?? UserDefaults.standard.string(forKey: Constants.userLoginKey)
+            ?? ""
         DataHolder.messageList.removeAll()
-        socket.off("getChat")
-        socket.on("getChat") {  [weak self] data, ack in
+        messageObserver = []
+        startObserving()
+        if socket.status == .connected {
+            joinOrderChat()
+        }
+    }
+    
+    private func joinOrderChat() {
+        guard !activeOrderId.isEmpty else {
+            activeOrderId = "\(DataHolder.orderId)"
+            return
+        }
+        guard !chatToken.isEmpty else {
+            connectionError = "Chat token is missing"
+            return
+        }
+        
+        let payload: [String: Any] = [
+            "orderId": activeOrderId,
+            "token": chatToken
+        ]
+        
+        socket.emitWithAck("join_order_chat", payload).timingOut(after: 10) { [weak self] data in
             guard let self = self else { return }
-            if let chat: ModelChat = parseSocketData(data: data, type: ModelChat.self) {
-                
-                print("getchat received")
-                DataHolder.chatId = chat.id
-                emitUnreadMessages(chat.id, phone)
-                if let chatMessages: [ChatMessage] = chat.chatMessages {
-                    
-                    let list: [MessageObject] = chatMessages.map { message in
-                        message.toMessageObject(mePhoneNumber: phone)
-                    }
-                    list.forEach { obj in
-                        DataHolder.messageList.append(obj)
-                    }
-                }
-                
-                DataHolder.messageList.forEach { it in
-                    if (!it.isMe && !it.isRead) {
-                        self.readMessage(it.messageId)
-                    }
+            if let ack: ChatJoinAck = parseSocketData(data: data, type: ChatJoinAck.self), ack.ok {
+                self.fetchMessageHistory()
+            } else {
+                let ack = parseSocketData(data: data, type: ChatJoinAck.self)
+                self.connectionError = ack?.error ?? "Unable to join order chat"
+            }
+        }
+    }
+    
+    private func fetchMessageHistory() {
+        guard let url = URL(string: "\(chatBaseURL)/api/orders/\(activeOrderId)/messages?limit=100") else { return }
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        
+        URLSession.shared.dataTask(with: request) { [weak self] data, _, _ in
+            guard let self = self, let data = data else { return }
+            guard let response = try? JSONDecoder().decode(ChatMessagesResponse.self, from: data) else { return }
+            let messages = response.messages.map { $0.toMessageObject() }
+            DispatchQueue.main.async {
+                DataHolder.messageList = messages
+                self.publishMessages()
+                messages.filter { !$0.isMe && !$0.isRead }.forEach {
+                    self.markDelivered($0.messageId)
+                    self.markRead($0.messageId)
                 }
             }
-            
-        }
-        
-        socket.off("getUsers")
-        socket.on("getUsers"){ data, d  in
-            let createChat: [String: Any] = [
-                "firstUser": phone,
-                "secondUser": carNumber,
-                "type": "withUser",
-                "orderId": orderId
-            ]
-            self.socket.emit("createChat", createChat)
-        }
+        }.resume()
     }
     
-    private func emitUnreadMessages(_ chatId: Int, _ userId: String) {
-        let createChat: [String: Any] = [
-            "chatId": chatId,
-            "userId": userId
-        ]
-        socket.emit("unreadMessages", createChat)
-    }
-    
-    private func readMessage(_ messageId: Int) {
-        let createChat: [String: Any] = [
+    private func markDelivered(_ messageId: String) {
+        let payload: [String: Any] = [
+            "orderId": activeOrderId,
             "messageId": messageId
         ]
-        socket?.emit("readMessage", createChat)
+        socket.emitWithAck("message_delivered", payload).timingOut(after: 5) { _ in }
     }
     
-    func startObserving(_ phone: String){
-        socket.off("getMessage")
-        print("startObserving started")
-
-        socket.on("getMessage") { [weak self] data, ack in
+    private func markRead(_ messageId: String) {
+        let payload: [String: Any] = [
+            "orderId": activeOrderId,
+            "messageId": messageId
+        ]
+        socket.emitWithAck("message_read", payload).timingOut(after: 5) { _ in }
+    }
+    
+    func startObserving(){
+        socket.off("message_created")
+        socket.on("message_created") { [weak self] data, _ in
             guard let self = self else { return }
-            if let it: ModelChatReceive = parseSocketData(data: data, type: ModelChatReceive.self) {
-                print("startObserving arrived")
-
-                let mePhoneNumber = phone
-                let isMe = it.fromUser == mePhoneNumber
-                emitUnreadMessages(DataHolder.chatId, phone)
-                DataHolder.messageList.removeAll { obj in
-                    obj.messageId == it.id
+            if let message: ChatDriverMessage = parseSocketData(data: data, type: ChatDriverMessage.self) {
+                self.upsert(message.toMessageObject())
+                if message.senderType != "client" {
+                    self.markDelivered(message.id)
+                    self.markRead(message.id)
                 }
-                
-                if (!isMe && !it.isRead) {
-                    readMessage(it.id)
-                }
-                
-                DataHolder.messageList.append(
-                    MessageObject(
-                        creatorId: it.fromUser,
-                        message: it.message,
-                        messageId: it.id,
-                        chatDate: it.createdAt,
-                        isMe: isMe,
-                        isRead: it.isRead,
-                        isDelete: it.isDelete
-                    )
-                )
-                
-                let newList1 = DataHolder.messageList
-                    .sorted { $0.messageId < $1.messageId }
-                    .reduce(into: [MessageObject]()) { uniqueList, message in
-                        if !uniqueList.contains(where: { $0.messageId == message.messageId }) {
-                            uniqueList.append(message)
-                        }
-                    }
-                messageObserver = newList1
-                
             }
-           
+        }
+        
+        socket.off("message_translated")
+        socket.on("message_translated") { [weak self] data, _ in
+            guard let self = self else { return }
+            if let translation: ChatTranslation = parseSocketData(data: data, type: ChatTranslation.self) {
+                self.updateMessage(translation.messageId) { message in
+                    message.translatedText = translation.translatedText
+                }
+            }
+        }
+        
+        socket.off("message_delivered")
+        socket.on("message_delivered") { [weak self] data, _ in
+            guard let self = self else { return }
+            if let delivered: ChatMessageDelivered = parseSocketData(data: data, type: ChatMessageDelivered.self) {
+                self.updateMessage(delivered.id) { message in
+                    message.deliveredAt = delivered.deliveredAt
+                }
+            }
+        }
+        
+        socket.off("message_read")
+        socket.on("message_read") { [weak self] data, _ in
+            guard let self = self else { return }
+            if let read: ChatMessageRead = parseSocketData(data: data, type: ChatMessageRead.self) {
+                self.updateMessage(read.id) { message in
+                    message.isRead = true
+                    message.readAt = read.readAt
+                }
+            }
+        }
+        
+        socket.off("typing_started")
+        socket.on("typing_started") { [weak self] data, _ in
+            if let typing: ChatTypingEvent = parseSocketData(data: data, type: ChatTypingEvent.self),
+               typing.actor != "client" {
+                self?.isTyping = true
+            }
+        }
+        
+        socket.off("typing_stopped")
+        socket.on("typing_stopped") { [weak self] data, _ in
+            if let typing: ChatTypingEvent = parseSocketData(data: data, type: ChatTypingEvent.self),
+               typing.actor != "client" {
+                self?.isTyping = false
+            }
         }
     }
     
-    func sendMessage(_ orderId: Int64,
-                     _ chatId: Int,
-                     _ toUser: String,
-                     _ message: String,
-                     _ phone: String)
-    {
-        print("sendMessage is sent ")
-
-        let sendMessage: [String: Any] = [
-            "fromUser": phone,
-            "toUser": toUser,
-            "orderId": orderId,
-            "chatId": chatId,
-            "message": message
+    func sendMessage(_ orderId: Int64, _ message: String) {
+        let trimmedMessage = message.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedMessage.isEmpty else { return }
+        if activeOrderId.isEmpty {
+            activeOrderId = "\(orderId)"
+        }
+        
+        let payload: [String: Any] = [
+            "orderId": activeOrderId,
+            "type": "text",
+            "text": trimmedMessage,
+            "targetLang": DataHolder.lang
         ]
-        socket.emit("sendMessage", sendMessage)
+        
+        socket.emitWithAck("send_message", payload).timingOut(after: 10) { [weak self] data in
+            guard let self = self else { return }
+            if let ack: ChatSendAck = parseSocketData(data: data, type: ChatSendAck.self), ack.ok {
+                if let message = ack.message {
+                    self.upsert(message.toMessageObject())
+                }
+            } else {
+                let ack = parseSocketData(data: data, type: ChatSendAck.self)
+                self.connectionError = ack?.error ?? "Unable to send message"
+            }
+        }
     }
     
+    func typingStarted() {
+        guard !activeOrderId.isEmpty else { return }
+        socket.emit("typing_started", ["orderId": activeOrderId])
+    }
+    
+    func typingStopped() {
+        guard !activeOrderId.isEmpty else { return }
+        socket.emit("typing_stopped", ["orderId": activeOrderId])
+    }
+    
+    private func upsert(_ message: MessageObject) {
+        DispatchQueue.main.async {
+            DataHolder.messageList.removeAll { $0.messageId == message.messageId }
+            DataHolder.messageList.append(message)
+            self.publishMessages()
+        }
+    }
+    
+    private func updateMessage(_ messageId: String, update: @escaping (inout MessageObject) -> Void) {
+        DispatchQueue.main.async {
+            guard let index = DataHolder.messageList.firstIndex(where: { $0.messageId == messageId }) else { return }
+            update(&DataHolder.messageList[index])
+            self.publishMessages()
+        }
+    }
+    
+    private func publishMessages() {
+        messageObserver = DataHolder.messageList
+            .sorted { $0.chatDate < $1.chatDate }
+            .reduce(into: [MessageObject]()) { uniqueList, message in
+                if !uniqueList.contains(where: { $0.messageId == message.messageId }) {
+                    uniqueList.append(message)
+                }
+            }
+    }
     
     
     deinit {
