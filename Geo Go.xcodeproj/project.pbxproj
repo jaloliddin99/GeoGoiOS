@@ -125,7 +125,6 @@
 		25BFDB5B2C33E61700D73993 /* RoundedCorners.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25BFDB5A2C33E61700D73993 /* RoundedCorners.swift */; };
 		25BFDB602C33EB9700D73993 /* Lottie in Frameworks */ = {isa = PBXBuildFile; productRef = 25BFDB5F2C33EB9700D73993 /* Lottie */; };
 		25BFDB622C33ED0C00D73993 /* marker_location.json in Resources */ = {isa = PBXBuildFile; fileRef = 25BFDB612C33ED0C00D73993 /* marker_location.json */; };
-		25BFDB662C343A8700D73993 /* ReverseModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25BFDB652C343A8700D73993 /* ReverseModel.swift */; };
 		25BFDB682C345DF700D73993 /* WhatsNewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25BFDB672C345DF700D73993 /* WhatsNewView.swift */; };
 		25BFDB6B2C346FD400D73993 /* SearchTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25BFDB6A2C346FD400D73993 /* SearchTextView.swift */; };
 		25BFDB6E2C347E7500D73993 /* Hmac.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25BFDB6D2C347E7500D73993 /* Hmac.swift */; };
@@ -349,7 +348,6 @@
 		25BC2C5B2C761ECD00484F69 /* NewsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewsViewModel.swift; sourceTree = "<group>"; };
 		25BFDB5A2C33E61700D73993 /* RoundedCorners.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RoundedCorners.swift; sourceTree = "<group>"; };
 		25BFDB612C33ED0C00D73993 /* marker_location.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = marker_location.json; sourceTree = "<group>"; };
-		25BFDB652C343A8700D73993 /* ReverseModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReverseModel.swift; sourceTree = "<group>"; };
 		25BFDB672C345DF700D73993 /* WhatsNewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNewView.swift; sourceTree = "<group>"; };
 		25BFDB6A2C346FD400D73993 /* SearchTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchTextView.swift; sourceTree = "<group>"; };
 		25BFDB6C2C347B6100D73993 /* GeoGo-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "GeoGo-Bridging-Header.h"; sourceTree = "<group>"; };
@@ -409,6 +407,7 @@
 		25B90E2A2DBCEADB00D73EFE /* OrderFinishLiveActivity */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (25B90E3B2DBCEADD00D73EFE /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = OrderFinishLiveActivity; sourceTree = "<group>"; };
 		25BBD0102DC4CAE5002EACC2 /* MapboxItems */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = MapboxItems; sourceTree = "<group>"; };
 		25EAD5ED2DB8023000CE91F2 /* RideTrackingShared */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (25EAD5F62DB8023000CE91F2 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = RideTrackingShared; sourceTree = "<group>"; };
+		25F0A1012F0000000000A001 /* Ride */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Ride; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -548,6 +547,7 @@
 				256877A02C25D1230041E16A /* Model */,
 				256877902C25C3500041E16A /* Resources */,
 				2568778A2C25C2350041E16A /* LocationManager */,
+				25F0A1012F0000000000A001 /* Ride */,
 				256877802C25BEBC0041E16A /* Screens */,
 				2568777F2C25BEA40041E16A /* Views */,
 				256877712C258B190041E16A /* Geo_GoApp.swift */,
@@ -723,7 +723,6 @@
 				256877A12C25D1300041E16A /* Network */,
 				256877A42C25D16F0041E16A /* GetServerLinks.swift */,
 				256EAECC2C2F21DE00FA7A5C /* RegistrationRequest.swift */,
-				25BFDB652C343A8700D73993 /* ReverseModel.swift */,
 				25BFDB722C34891800D73993 /* AddressHistory.swift */,
 				25BFDB772C357B8500D73993 /* ElasticSearch.swift */,
 				25BFDB822C35E62500D73993 /* ServiceTariffs.swift */,
@@ -1042,6 +1041,7 @@
 				259358992D94558800B87393 /* SubItems */,
 				25B90DF02DBC289B00D73EFE /* Manager */,
 				25BBD0102DC4CAE5002EACC2 /* MapboxItems */,
+				25F0A1012F0000000000A001 /* Ride */,
 			);
 			name = "Geo Go";
 			packageProductDependencies = (
@@ -1320,7 +1320,6 @@
 				2565CF9E2C4547FF00FCC08A /* Algorithms.swift in Sources */,
 				25B7E08D2D00FF8F00ED47DA /* RideDetailsView.swift in Sources */,
 				25F91C7F2C807B34001CAAB7 /* Discount.swift in Sources */,
-				25BFDB662C343A8700D73993 /* ReverseModel.swift in Sources */,
 				257F402C2D138AAB00BB2373 /* AppDelegate.swift in Sources */,
 				25BFDB7F2C35DD4700D73993 /* CarSelectionView.swift in Sources */,
 				25BFDB872C36BFF900D73993 /* DataHolder.swift in Sources */,

@@ -87,7 +87,7 @@ struct AddressView: View {
     @Binding var markerOffset: CGFloat
 
     var body: some View {
-        let name = markerOffset != 0 ? "searching_with_dot" :
+        let name = markerOffset != 0 || viewModel.isNamingPickup ? "searching_with_dot" :
         (viewModel.locationHolder.isEmpty ? "point_on_map" : viewModel.locationHolder[0].addressName)
         Text(LocalizedStringKey(name.localize()))
             .font(.system(size: 16))

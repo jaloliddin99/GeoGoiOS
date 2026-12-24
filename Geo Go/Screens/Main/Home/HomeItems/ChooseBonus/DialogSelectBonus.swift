@@ -109,22 +109,14 @@ struct DialogSelectBonus: View {
                 .background(.blue)
             
             HStack{
-                let addresses = viewModel.locationHolder
-                let lat = addresses[0].addressLocation.latitude
-                let lon = addresses[0].addressLocation.longitude
                 Button {
-                    let createOrder = getCreateOrderRoute(addressList: addresses,bonusInt: 0)
-                    viewModel.createOrder(lat: lat,lon: lon, createOrderRequest: createOrder)
-
+                    viewModel.orderRide(bonus: 0)
                 } label: {
                     GGButton(title: "no_bonus_order")
                         .frame(maxWidth: .infinity, minHeight: 50)
                 }
                 Button {
-                    let createOrder =
-                    getCreateOrderRoute(addressList: addresses, bonusInt: Double(inputText)!)
-                    viewModel.createOrder(lat: lat, lon: lon,
-                        createOrderRequest: createOrder)
+                    viewModel.orderRide(bonus: Double(inputText) ?? 0)
                 } label: {
                     GGButton(title: "order_with_bonus", isDisabled: isButtonDisabled)
                         .frame(maxWidth: .infinity, minHeight: 50)

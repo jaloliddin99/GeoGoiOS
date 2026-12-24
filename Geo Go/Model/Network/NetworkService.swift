@@ -88,6 +88,53 @@ class NetworkService {
         task.resume()
     }
 
+    struct Answer {
+        /// Nil when no answer came.
+        let status: Int?
+        let data: Data
+
+        var isSuccess: Bool { status.map { (200..<300).contains($0) } ?? false }
+    }
+
+    /// For requests whose answer is only a status, or that may be cancelled. `sendRequest` fails on an empty body.
+    func answer(
+        _ method: String,
+        _ address: String,
+        params: [String: String] = [:],
+        headers: [String: String] = [:],
+        body: Data? = nil,
+        timeout: TimeInterval = 30
+    ) async -> Answer {
+        var components = URLComponents(string: address)
+        if !params.isEmpty {
+            components?.queryItems = params.map { URLQueryItem(name: $0.key, value: $0.value) }
+        }
+        guard let url = components?.url else { return Answer(status: nil, data: Data()) }
+
+        var request = URLRequest(url: url, timeoutInterval: timeout)
+        request.httpMethod = method
+        request.httpBody = body
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        for (key, value) in headers { request.setValue(value, forHTTPHeaderField: key) }
+
+        let result = try? await URLSession.shared.data(for: request)
+        let status = (result?.1 as? HTTPURLResponse)?.statusCode
+        Self.log(method, url, status, always: false)
+        return Answer(status: status, data: result?.0 ?? Data())
+    }
+
+    /// Nil when there was no answer, a refusal, or one that cannot be read.
+    func read<T: Decodable>(
+        _ address: String,
+        params: [String: String] = [:],
+        headers: [String: String] = [:],
+        timeout: TimeInterval = 30
+    ) async -> T? {
+        let answer = await answer("GET", address, params: params, headers: headers, timeout: timeout)
+        guard answer.isSuccess else { return nil }
+        return try? JSONDecoder().decode(T.self, from: answer.data)
+    }
+
     /// Only which request was answered and how. Answers carry login keys, phones and addresses, so they are never logged.
     private static func log(_ method: String, _ url: URL, _ status: Int?, always: Bool) {
         #if DEBUG

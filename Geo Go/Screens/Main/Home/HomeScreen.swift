@@ -101,6 +101,8 @@ struct HomeScreen: View {
                              mapStyle: uri)
         .ignoresSafeArea()
         .onChange(of: viewModel.markerOffset) {
+            // The pin is lifted while the map moves; the point counts once it is down again.
+            guard viewModel.markerOffset == 0 else { return }
             viewModel.reverseGeocodeIfNeeded(lat: viewModel.selectedLocation.latitude, lon: viewModel.selectedLocation.longitude)
         }
     }

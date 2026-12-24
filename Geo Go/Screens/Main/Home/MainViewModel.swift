@@ -137,8 +137,9 @@ final class MainViewModel: ObservableObject {
     }
 
     func reverseGeocodeIfNeeded(lat: Double, lon: Double) {
-        if status == 0 || status == 1 {
-            reverseLocation(lat: lat, lon: lon)
+        // With a destination chosen the pin is gone from the map, and the pickup stays where it was put.
+        if status == 0 || (status == 1 && locationHolder.count < 2) {
+            choosePickup(lat: lat, lon: lon)
             serviceTariffRequest()
         }
     }
@@ -172,69 +173,44 @@ final class MainViewModel: ObservableObject {
         let distance = lastLocation.distance(to: newLocation)
         
         if distance >= movementThreshold {
-            reverseGeocodeIfNeeded(lat: newLocation.latitude, lon: newLocation.longitude)
+            // The passenger walks on; the pickup stays the point under the pin.
+            if status == 0 || status == 1 { serviceTariffRequest() }
             lastSentLocation = newLocation
         }
     }
     
     
-    @Published var currentAddress: UpdateReverseModel?
     @Published var isLoading = false
     @Published var alertItem: AlertItem?
-    
-    func reverseLocation(lat: Double, lon: Double) {
-        isLoading = true
-        NetworkService.shared.sendRequest(
-            url: UserDefaults.standard.string(forKey: Constants.reverse) ?? "" + "reverse",
-            params: ["format": Constants.FORMAT,
-                     "lat": String(lat),
-                     "lon": String(lon),
-                     "addressdetails": "1",
-                     "accept-language": DataHolder.lang
-                    ],
-            method: "GET",
-            headers: ["Accept-Language": DataHolder.lang],
-            completed: handleAppetizersResponse as (Result<UpdateReverseModel, APError>) -> Void)
-    }
-    
-    private func handleAppetizersResponse<T: Decodable>(_ result: Result<T, APError>) {
-        DispatchQueue.main.async { [self] in
-            self.isLoading = false
-            
-            switch result {
-                case .success(let response):
-                    if let appetizers = response as? UpdateReverseModel {
-                        self.currentAddress = appetizers
-                        
-                        let house = appetizers.address.house_number
-                        let road = appetizers.address.road
-                        let name = appetizers.name
-                        let neighbourhood = appetizers.address.neighbourhood
-                        let village = appetizers.address.village
-                        let state = appetizers.address.state
-                        let town = appetizers.address.town
 
-                        let addressName = searchAddress(
-                            DataHolder.lang, name, house, road,
-                            neighbourhood, village, state, town
-                        )
-                        
-                        let lat = Double(appetizers.lat) ?? 0.0
-                        let lon = Double(appetizers.lon) ?? 0.0
-                        let loc = CLLocationCoordinate2D(latitude: lat, longitude: lon)
-                        let model = UserSelectedAddress(addressName: addressName, addressLocation: loc)
-                        if status == 0 {
-                            locationHolder.removeAll()
-                            locationUpdated(model)
-                        }else if status == 1 {
-                            locationUpdated(model, true, 0)
-                        }
-                    }
-                    
-                    
-                case .failure(let error):
-                    showProblem(error)
-            }
+    /// While the pickup point is chosen but its address is still being looked up.
+    @Published var isNamingPickup = false
+    private var addressTask: Task<Void, Never>?
+
+    /// Makes this point the pickup, whatever becomes of its name. A newer point replaces the one before.
+    private func choosePickup(lat: Double, lon: Double) {
+        let point = CLLocationCoordinate2D(latitude: lat, longitude: lon)
+        let lang = DataHolder.lang
+        let server = UserDefaults.standard.string(forKey: Constants.reverse) ?? ""
+        setPickup(point, name: PickupAddress.pointName(lang: lang))
+        isNamingPickup = true
+
+        addressTask?.cancel()
+        addressTask = Task { @MainActor [weak self] in
+            let name = await PickupAddress.name(of: point, server: server, lang: lang)
+            guard let self, !Task.isCancelled else { return }
+            self.isNamingPickup = false
+            // An order made meanwhile keeps the pickup it was made with.
+            if self.status == 0 || self.status == 1 { self.setPickup(point, name: name) }
+        }
+    }
+
+    private func setPickup(_ point: CLLocationCoordinate2D, name: String) {
+        let pickup = UserSelectedAddress(addressName: name, addressLocation: point)
+        if status == 0 || locationHolder.isEmpty {
+            locationHolder = [pickup]
+        } else {
+            locationHolder[0] = pickup
         }
     }
     
@@ -563,13 +539,26 @@ final class MainViewModel: ObservableObject {
     
     @Published var createOrder: CreateOrderResponse?
     
-    func createOrder(lat: Double, lon: Double, createOrderRequest: CreateOrderRequest) {
+    private var isCreatingOrder = false
+
+    /// Orders a car for the chosen addresses. A second press while the first is on its way does nothing.
+    func orderRide(bonus: Double) {
+        guard !isCreatingOrder, let pickup = locationHolder.first?.addressLocation else { return }
+        createOrder(
+            lat: pickup.latitude,
+            lon: pickup.longitude,
+            createOrderRequest: getCreateOrderRoute(addressList: locationHolder, bonusInt: bonus)
+        )
+    }
+
+    private func createOrder(lat: Double, lon: Double, createOrderRequest: CreateOrderRequest) {
         guard let responseDetails = generateResponse?.generateHmacData(id: "orders") else { return }
         
         guard let requestBodyData = try? JSONEncoder().encode(createOrderRequest) else {
             return
         }
         self.isLoading = true
+        isCreatingOrder = true
         isShowBonusDialog = false
         NetworkService.shared.sendRequest(
             url: responseDetails.url,
@@ -588,6 +577,7 @@ final class MainViewModel: ObservableObject {
     private func handlecreateOrderResponse<T: Decodable>(_ result: Result<T, APError>) {
         DispatchQueue.main.async { [self] in
             self.isLoading = false
+            isCreatingOrder = false
             
             switch result {
                 case .success(let response):

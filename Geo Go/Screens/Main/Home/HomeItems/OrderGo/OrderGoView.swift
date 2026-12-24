@@ -107,11 +107,7 @@ struct OrderGoView: View {
         
         Button(action: {
             if mainViewModel.bonusResponse.balance <= 0 {
-                let addresses = mainViewModel.locationHolder
-                let lat = addresses[0].addressLocation.latitude
-                let lon = addresses[0].addressLocation.longitude
-                let createOrder = getCreateOrderRoute(addressList: addresses,bonusInt: 0)
-                mainViewModel.createOrder(lat: lat,lon: lon, createOrderRequest: createOrder)
+                mainViewModel.orderRide(bonus: 0)
             } else {
                 mainViewModel.isShowBonusDialog.toggle()
             }
