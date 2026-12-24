@@ -27,6 +27,9 @@ struct ChatView: View {
             .navigationBarTitleDisplayMode(.inline)
             .navigationBarHidden(true)
             .navigationBarTitle("", displayMode: .inline)
+            .onAppear {
+                chatViewModel.configure(orderId: DataHolder.orderId)
+            }
             
         }
     }
@@ -156,10 +159,7 @@ struct ChatInputView: View {
                 .padding(.horizontal, 12)
             
             Button(action: {
-                guard let order = viewModel.getOrderDetail else { return }
-                guard let carNum = order.assignee?.car.regNum else { return }
-                guard let number = UserDefaults.standard.string(forKey: Constants.USER_PHONE) else {return}
-                chatViewModel.sendMessage(DataHolder.orderId, DataHolder.chatId, carNum, msg, number)
+                chatViewModel.sendMessage(DataHolder.orderId, msg)
                 msg = ""
             }) {
                 Image(systemName: "paperplane.fill")
@@ -242,4 +242,3 @@ struct ChatBubbleShape: Shape {
         return path
     }
 }
-
