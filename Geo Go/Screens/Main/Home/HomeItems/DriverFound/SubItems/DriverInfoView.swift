@@ -50,11 +50,7 @@ struct DriverInfoView: View {
                         .aspectRatio(contentMode: .fit)
                         .frame(width: 64, height: 30)
                     
-                    RemoteRoundedImage(image: viewModel.image, radius: 28, imageName: "profile-image")
-                        .onAppear {
-                            guard let oInfo = orderInfo else {return}
-                            viewModel.loadImage(fromURLString: getImageUrl(orderDetails: oInfo))
-                        }
+                    RemoteRoundedImage(image: viewModel.driverImage, radius: 28, imageName: "profile-image")
                 }
             }
             

@@ -159,15 +159,6 @@ func imageNameForType(_ type: String) -> String {
 }
 
 
-func getImageUrl(orderDetails: OrderInfo) -> String{
-    let phone = orderDetails.assignee?.call.numbers![0]
-        .replacingOccurrences(of: "+", with: "")
-    let url = "https://central.uz.taxi/bosh/get_photo.php?type=worker&phone="
-    guard let ph = phone else { return url }
-    return "\(url)\(ph)"
-}
-
-
 func formatTime(time: String) -> String {
     
     let inputFormatter = DateFormatter()

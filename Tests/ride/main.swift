@@ -12,6 +12,7 @@ func decode<T: Decodable>(_ json: String) -> T { try! JSONDecoder().decode(T.sel
 
 await addressTests()
 trackingTests()
+driverTests()
 
 print("\(passed) passed, \(failed) failed")
 exit(failed == 0 ? 0 : 1)

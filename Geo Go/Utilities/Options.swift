@@ -74,42 +74,7 @@ func titleConvertor(stringItem: String, lang: String) -> [TariffDetails] {
 
 
 func convertTariff(lang: String, data: ServiceTariff) -> String {
-    var name = ""
-    do {
-        switch lang {
-            case "uz":
-                if let uzName = data.name.components(separatedBy: "tariffNameUz:").dropFirst().first?
-                    .components(separatedBy: "@").first?
-                    .replacingOccurrences(of: "[", with: "") {
-                    name = uzName
-                }
-            case "ru":
-                if let ruName = data.name.components(separatedBy: "tariffNameRu:").dropFirst().first?
-                    .components(separatedBy: "@").first {
-                    name = ruName
-                }
-            case "ka":
-                if let kaName = data.name.components(separatedBy: "tariffNameGr:").dropFirst().first?
-                    .components(separatedBy: "@").first {
-                    name = kaName
-                }
-            case "kaa":
-                if let kaaName = data.name.components(separatedBy: "tariffNameKr:").dropFirst().first?
-                    .components(separatedBy: "@").first {
-                    name = kaaName
-                }
-            case "en":
-                if let enName = data.name.components(separatedBy: "tariffNameEn:").dropFirst().first?
-                    .components(separatedBy: "@").first {
-                    name = enName
-                }
-            default:
-                name = ""
-        }
-    } catch {
-        print("Error extracting tariff name: \(error.localizedDescription)")
-    }
-    return name
+    TariffName.text(data.name, lang: lang)
 }
 
 

@@ -2,3 +2,5 @@ PickupAddress.swift
 TrackingMessages.swift
 RouteProgress.swift
 CarGlide.swift
+TariffName.swift
+DriverPhoto.swift

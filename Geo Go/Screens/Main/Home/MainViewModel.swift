@@ -674,6 +674,7 @@ final class MainViewModel: ObservableObject {
 
     private func orderLoaded(_ order: OrderInfo, id: Int64, showStatus: Bool) {
         getOrderDetail = order
+        loadDriverPhoto(order)
         if let car = order.assignee?.car {
             carNumber = car.regNum
             UserDefaults.standard.setValue(car.regNum, forKey: Constants.DRIVER_CAR_NUM)
@@ -1074,6 +1075,8 @@ final class MainViewModel: ObservableObject {
         driverPosition = nil
         forgetDriveRoute()
         sOrderInfo = nil
+        driverImage = nil
+        driverPhotoPhone = nil
         socket.off("listen-order")
         socket.off("update-driver-location")
         attachGetCars()
@@ -1081,6 +1084,30 @@ final class MainViewModel: ObservableObject {
     }
 
     
+    /// The driver's photo; the passenger's own is `image`.
+    @Published private(set) var driverImage: Image?
+    private var driverPhotoPhone: String?
+
+    /// Each driver's photo is looked for once. The order is read again at every change.
+    private func loadDriverPhoto(_ order: OrderInfo) {
+        guard let phone = order.assignee?.call.numbers?.first, phone != driverPhotoPhone else { return }
+        driverPhotoPhone = phone
+        driverImage = nil
+        let region = UserDefaults.standard.string(forKey: Constants.baseUrl)
+        Task { @MainActor [weak self] in
+            for address in DriverPhoto.addresses(phone: phone, regionServer: region) {
+                let photo = await withCheckedContinuation { found in
+                    NetworkService.shared.downloadImage(fromURLString: address) { found.resume(returning: $0) }
+                }
+                guard let self, self.driverPhotoPhone == phone else { return }
+                if let photo {
+                    self.driverImage = Image(uiImage: photo)
+                    return
+                }
+            }
+        }
+    }
+
     @Published var image: Image? = nil
     
     func loadImage(fromURLString urlString: String) {

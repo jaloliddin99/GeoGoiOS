@@ -107,11 +107,7 @@ struct DriverFoundView: View {
     
     private var driverImage: some View {
         VStack {
-            RemoteRoundedImage(image: viewModel.image, radius: 28, imageName: "profile-image")
-                .onAppear {
-                    guard let detail = viewModel.getOrderDetail else { return }
-                    viewModel.loadImage(fromURLString: getImageUrl(orderDetails: detail))
-                }
+            RemoteRoundedImage(image: viewModel.driverImage, radius: 28, imageName: "profile-image")
             
             if let name = viewModel.sOrderInfo?.driverFullName {
                 Text(name)

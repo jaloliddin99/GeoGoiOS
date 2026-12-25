@@ -188,11 +188,7 @@ struct NavigationHeaderView: View {
             }
             let phone = viewModel.getOrderDetail?.assignee?.call.numbers?.first ?? ""
             
-            Image("profile-image")
-                .resizable()
-                .scaledToFill()
-                .frame(width: 40, height: 40)
-                .clipShape(Circle())
+            RemoteRoundedImage(image: viewModel.driverImage, radius: 20, imageName: "profile-image")
             VStack(alignment: .leading) {
                 Text(viewModel.sOrderInfo?.driverFullName ?? "")
                     .font(.headline)
