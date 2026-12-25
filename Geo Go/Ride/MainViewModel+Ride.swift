@@ -1,4 +1,4 @@
-import Foundation
+import SwiftUI
 
 /// A ride the passenger is asked about once it is over.
 struct EndedRide: Identifiable, Equatable {
@@ -24,6 +24,38 @@ extension MainViewModel {
         let answer = await NetworkService.shared.answer("GET", request.url, headers: signedHeaders(request))
         let order = answer.isSuccess ? try? JSONDecoder().decode(OrderInfo.self, from: answer.data) : nil
         return (order, answer.status)
+    }
+
+    // MARK: - Cancelling
+
+    /// Cancels the order first and asks for the reason afterwards. Until the server agrees, the order stays on screen.
+    func cancelMyOrder() {
+        let orderId = DataHolder.orderId
+        guard !isLoading, let request = generateResponse?.generateHmacDataForOrderId(id: "cancelOrder", orderId: orderId) else { return }
+        let hadDriver = status > 2
+        isLoading = true
+        Task { @MainActor [weak self] in
+            guard let headers = self?.signedHeaders(request) else { return }
+            let answer = await NetworkService.shared.answer("DELETE", request.url, headers: headers)
+            guard let self else { return }
+            self.isLoading = false
+            guard answer.isSuccess else {
+                self.alertItem = AlertItem(title: Text("order_not_cancel".localize()), message: Text(""), dismissButton: .default(Text("OK")))
+                return
+            }
+            RideMemory().forgetOpen(orderId)
+            if orderId == DataHolder.orderId { self.orderEnded() }
+            if hadDriver { self.cancelledRide = EndedRide(id: orderId) }
+        }
+    }
+
+    /// Tells the feedback server why. The order is cancelled already, so nothing depends on this arriving.
+    func sendCancelReason(_ orderId: Int64, reason: String) {
+        guard let server = UserDefaults.standard.string(forKey: Constants.chatUrl), !server.isEmpty else { return }
+        let body = FeedBackPostModel(complainent: getUserPhone(), message: reason, orderId: orderId, type: "toOrder")
+        Task {
+            _ = await NetworkService.shared.answer("POST", server + "/api/v1/complains", body: try? JSONEncoder().encode(body))
+        }
     }
 
     // MARK: - The price

@@ -7,70 +7,59 @@
 
 import SwiftUI
 
+/// Asks why an order was cancelled. It is cancelled already, so the question can be skipped.
 struct DialogBottomCancelOrder: View {
-    @StateObject var viewModel = FeedbackViewModel()
-    @ObservedObject var mainVm : MainViewModel
+    @ObservedObject var mainVm: MainViewModel
+    let ride: EndedRide
+    @Environment(\.dismiss) private var dismiss
+    @State private var chosen: String?
+
+    /// In the app rather than from a server, so that the list is there whenever it is needed.
+    private static let reasons = [
+        "cancel_reason_driver_far",
+        "cancel_reason_long_wait",
+        "cancel_reason_driver_asked",
+        "cancel_reason_plans_changed",
+        "cancel_reason_wrong_address",
+        "cancel_reason_other",
+    ]
 
     var body: some View {
-        ZStack {
+        VStack(alignment: .leading, spacing: 12){
+            DialogToolBar(showDialog: Binding(get: { true }, set: { if !$0 { dismiss() } }), title: "cancel_order".localize())
+            Text("cancel_order_reason".localize())
+                .font(.system(size: 16, weight: .bold))
+                .foregroundColor(.txt)
             
-            VStack(alignment: .leading, spacing: 12){
-                DialogToolBar(showDialog: $mainVm.showCancelBottomDialog, title: "cancel_order".localize())
-                Text("cancel_order_reason".localize())
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundColor(.black)
-                
-                ScrollView {
-                    VStack(spacing: 4) {
-                        if let feedback = viewModel.feedback {
-                            ForEach(feedback) { option in
-                                HStack(alignment: .center) {
-                                    RadioButton(isSelected: viewModel.selectedOptionID == option.id)
-                                    Text(option.title)
-                                        .foregroundColor(.black)
-                                        .lineLimit(2)
-                                        .padding(.leading, 12)
-                                    Spacer()
-                                }
-                                .frame(height: 40)
-                                .onTapGesture {
-                                    viewModel.selectedOptionID = option.id
-                                }
-                            }
+            ScrollView {
+                VStack(spacing: 4) {
+                    ForEach(Self.reasons, id: \.self) { reason in
+                        HStack(alignment: .center) {
+                            RadioButton(isSelected: chosen == reason)
+                            Text(reason.localize())
+                                .foregroundColor(.txt)
+                                .lineLimit(2)
+                                .padding(.leading, 12)
+                            Spacer()
+                        }
+                        .frame(minHeight: 40)
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            chosen = reason
                         }
                     }
                 }
-                .safeAreaPadding(.bottom, 70)
-                
-                Spacer()
-                
-                Button(action: {
-                    let feedBackPostModel = FeedBackPostModel(
-                        complainent: getUserPhone(),
-                        message: viewModel.selectedOptionID!,
-                        orderId: "\(DataHolder.orderId)",
-                        type: "toOrder"
-                    )
-                    viewModel.postFeedBacks(feedBackBody: feedBackPostModel)
-                    
-                    mainVm.showCancelBottomDialog.toggle()
-                }) {
-                    GGButton(title: "confirm")
-                }
-                .disabled(viewModel.selectedOptionID == nil)
-                .opacity(viewModel.selectedOptionID == nil ? 0.5 : 1.0)
-                
-            }
-            .onAppear {
-                viewModel.getFeedbacks()
-            }
-            .padding(.horizontal, 16)
-            
-            if viewModel.isLoading {
-                LoadingView()
             }
             
+            // Until a reason is chosen there is nothing to send, and the button only closes the sheet.
+            Button(action: {
+                if let chosen { mainVm.sendCancelReason(ride.id, reason: chosen.localize()) }
+                dismiss()
+            }) {
+                GGButton(title: chosen == nil ? "skip" : "send")
+            }
         }
-        
+        .padding(.horizontal, 16)
+        .padding(.bottom, 16)
     }
 }

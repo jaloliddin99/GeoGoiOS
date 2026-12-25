@@ -210,3 +210,11 @@
 "type_massage_here" = "Напишите сообщение...";
 
 "status_on_the_way" = "В пути ещё ~ %d мин";
+"order_not_cancel" = "Заказ не может быть отменен!";
+"skip" = "Пропустить";
+"cancel_reason_driver_far" = "Водитель слишком далеко";
+"cancel_reason_long_wait" = "Слишком долгое ожидание";
+"cancel_reason_driver_asked" = "Водитель попросил отменить";
+"cancel_reason_plans_changed" = "Планы изменились";
+"cancel_reason_wrong_address" = "Указан неверный адрес";
+"cancel_reason_other" = "Другая причина";

@@ -213,3 +213,11 @@
 "type_massage_here" = "Xabar yozing...";
 
 "status_on_the_way" = "Yo'lda yana ~ %d daqiqa";
+"order_not_cancel" = "Buyurtmani bekor qilib bo'lmaydi!";
+"skip" = "O'tkazib yuborish";
+"cancel_reason_driver_far" = "Haydovchi juda uzoqda";
+"cancel_reason_long_wait" = "Kutish juda uzoq cho'zildi";
+"cancel_reason_driver_asked" = "Haydovchi bekor qilishni so'radi";
+"cancel_reason_plans_changed" = "Rejalarim o'zgardi";
+"cancel_reason_wrong_address" = "Manzil noto'g'ri ko'rsatilgan";
+"cancel_reason_other" = "Boshqa sabab";

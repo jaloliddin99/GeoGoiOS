@@ -21,7 +21,8 @@ final class MainViewModel: ObservableObject {
     @Published var isShowBonusDialog = false
     @Published var isShowingMain = false
     @Published var showCancelOrderAlert = false
-    @Published var showCancelBottomDialog = false
+    /// The order the passenger has just cancelled although a driver was coming: the reason is asked.
+    @Published var cancelledRide: EndedRide?
     @Published var bottomSheetShown = false
     /// The ride that has just ended: its price is shown and its driver rated.
     @Published var finishedRide: EndedRide?
@@ -575,44 +576,6 @@ final class MainViewModel: ObservableObject {
     }
     
     
-    @Published var cancelOrder: EmptyModel?
-    
-    func cancelMyOrder() {
-        guard let responseDetails = generateResponse?.generateHmacDataForOrderId(id: "cancelOrder", orderId: DataHolder.orderId) else { return }
-        
-        if status > 2 {
-            showCancelBottomDialog.toggle()
-        }
-        self.isLoading = true
-        NetworkService.shared.sendRequest(
-            url: responseDetails.url,
-            method: "DELETE",
-            headers: [
-                "Accept-Language": DataHolder.lang,
-                "Hive-Profile": Constants.HIVE_PROFILE,
-                "Date": responseDetails.data,
-                "Authentication": responseDetails.hmac,
-            ],
-            completed: handleCancelOrderResponse as (Result<EmptyModel, APError>) -> Void)
-    }
-    
-    private func handleCancelOrderResponse<T: Decodable>(_ result: Result<T, APError>) {
-        DispatchQueue.main.async { [self] in
-            self.isLoading = false
-            
-            switch result {
-                case .success(let response):
-                    if let appetizers = response as? EmptyModel {
-                        self.cancelOrder = appetizers
-                        orderEnded()
-                    }
-                    
-                case .failure(let error):
-                    showProblem(error)
-            }
-        }
-    }
-        
     func getClientOrders() {
         guard let responseDetails = generateResponse?.generateHmacData(id: Constants.ORDERS_GET) else { return }
         NetworkService.shared.sendRequest(

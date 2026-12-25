@@ -207,3 +207,11 @@
 "type_massage_here" = "Xabar jazıñ..";
 
 "status_on_the_way" = "Yo'lda yana ~ %d daqiqa";
+"order_not_cancel" = "Buyırtpanı biykar etip bolmaydi!";
+"skip" = "Ótkerip jiberiw";
+"cancel_reason_driver_far" = "Aydawshı júdá uzaqta";
+"cancel_reason_long_wait" = "Kútiw júdá uzaqqa sozıldı";
+"cancel_reason_driver_asked" = "Aydawshı biykar etiwdi soradı";
+"cancel_reason_plans_changed" = "Jobalarım ózgerdi";
+"cancel_reason_wrong_address" = "Mánzil nadurıs kórsetilgen";
+"cancel_reason_other" = "Basqa sebep";

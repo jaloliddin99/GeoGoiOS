@@ -95,7 +95,6 @@
 		25AF58CF2DB3CCB30025E9E4 /* TaxiRideStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25AF58CE2DB3CCB10025E9E4 /* TaxiRideStatus.swift */; };
 		25B20C1D2C5F67A100F50017 /* DialogBottomCancelOrder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25B20C1C2C5F67A100F50017 /* DialogBottomCancelOrder.swift */; };
 		25B20C1F2C5F6AC900F50017 /* CancelOrder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25B20C1E2C5F6AC900F50017 /* CancelOrder.swift */; };
-		25B20C212C5F6B3600F50017 /* FeedbackViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25B20C202C5F6B3600F50017 /* FeedbackViewModel.swift */; };
 		25B20C232C63164F00F50017 /* TestView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25B20C222C63164F00F50017 /* TestView.swift */; };
 		25B20C262C6328C400F50017 /* GGImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25B20C252C6328C400F50017 /* GGImage.swift */; };
 		25B20C292C63464900F50017 /* FinishOrder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25B20C282C63464800F50017 /* FinishOrder.swift */; };
@@ -322,7 +321,6 @@
 		25AF58CE2DB3CCB10025E9E4 /* TaxiRideStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaxiRideStatus.swift; sourceTree = "<group>"; };
 		25B20C1C2C5F67A100F50017 /* DialogBottomCancelOrder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DialogBottomCancelOrder.swift; sourceTree = "<group>"; };
 		25B20C1E2C5F6AC900F50017 /* CancelOrder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CancelOrder.swift; sourceTree = "<group>"; };
-		25B20C202C5F6B3600F50017 /* FeedbackViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedbackViewModel.swift; sourceTree = "<group>"; };
 		25B20C222C63164F00F50017 /* TestView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestView.swift; sourceTree = "<group>"; };
 		25B20C252C6328C400F50017 /* GGImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GGImage.swift; sourceTree = "<group>"; };
 		25B20C282C63464800F50017 /* FinishOrder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinishOrder.swift; sourceTree = "<group>"; };
@@ -498,7 +496,6 @@
 				259358992D94558800B87393 /* SubItems */,
 				25B7E08C2D00FF8900ED47DA /* RideDetailsView.swift */,
 				2565CFB42C5E74DC00FCC08A /* DriverFoundView.swift */,
-				25B20C202C5F6B3600F50017 /* FeedbackViewModel.swift */,
 				25B20C1C2C5F67A100F50017 /* DialogBottomCancelOrder.swift */,
 			);
 			path = DriverFound;
@@ -1228,7 +1225,6 @@
 				25A51DD22C6CE54900C2FBB0 /* FavScreen.swift in Sources */,
 				2565CFA02C4678CD00FCC08A /* MapBoxExt.swift in Sources */,
 				252E5C272C3C7F8700C132AF /* CustomBottomSheet.swift in Sources */,
-				25B20C212C5F6B3600F50017 /* FeedbackViewModel.swift in Sources */,
 				251914D22DBE63360011DD5A /* VmExtension.swift in Sources */,
 				25BFDB752C354E7F00D73993 /* SearchScreenDialog.swift in Sources */,
 				256877A32C25D1470041E16A /* NetworkService.swift in Sources */,

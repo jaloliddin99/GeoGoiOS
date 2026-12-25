@@ -40,7 +40,3 @@ struct ClientAddress :Codable {
     let comment: String?
     let pickupPointId: Int64?
 }
-
-struct EmptyModel: Codable{
-    let dummy: String?
-}

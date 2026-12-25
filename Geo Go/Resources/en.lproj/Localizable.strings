@@ -215,3 +215,11 @@
 "type_massage_here" = "Type a message..";
 
 "status_on_the_way" = "There are still ~ %d minutes on the way";
+"order_not_cancel" = "Cannot cancel the order!";
+"skip" = "Skip";
+"cancel_reason_driver_far" = "The driver is too far away";
+"cancel_reason_long_wait" = "The wait is too long";
+"cancel_reason_driver_asked" = "The driver asked me to cancel";
+"cancel_reason_plans_changed" = "My plans changed";
+"cancel_reason_wrong_address" = "The address is wrong";
+"cancel_reason_other" = "Another reason";

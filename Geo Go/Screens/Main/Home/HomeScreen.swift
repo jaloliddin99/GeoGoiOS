@@ -40,9 +40,9 @@ struct HomeScreen: View {
                     DialogSelectBonus(viewModel: viewModel)
                 }
             }
-            .sheet(isPresented: $viewModel.showCancelBottomDialog) {
+            .sheet(item: $viewModel.cancelledRide) { ride in
                 BottomSheet {
-                    DialogBottomCancelOrder(mainVm: viewModel)
+                    DialogBottomCancelOrder(mainVm: viewModel, ride: ride)
                 }
             }
             .sheet(item: $viewModel.finishedRide, onDismiss: viewModel.checkEndedRides) { ride in
