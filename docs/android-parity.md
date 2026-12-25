@@ -32,6 +32,10 @@ nothing has run on a phone yet**, and no order has been followed with this versi
 Also carried over: Android c6b32dcb (the route server that answers from abroad), which came after the comparison. The
 push token is still not sent to the server; see "Push notifications" below.
 
+**Testing from abroad:** a file `Geo Go/Ride/Secrets.plist` on the Mac (git ignores it) with the text `TestLocation` =
+`41.3193, 69.2595` makes a debug build behave as if the phone were in Tashkent. Without that line, and in release builds,
+the phone's own place is used.
+
 ## Order of the work
 
 One feature at a time, one commit each.

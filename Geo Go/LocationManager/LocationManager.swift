@@ -40,8 +40,13 @@ final class LocationManager: NSObject, ObservableObject, CLLocationManagerDelega
     private var locationManager = CLLocationManager()
     private var isPermissionRequested = false
     
-    private let constantLatitude: CLLocationDegrees = 41.31928184188881
-    private let constantLongitude: CLLocationDegrees = 69.2594939976967
+    /// The place to use instead of the phone's own: for the test account, or a developer's test place.
+    static var fixedPlace: CLLocationCoordinate2D? {
+        if UserDefaults.standard.string(forKey: Constants.USER_PHONE) == Constants.DEFAULT_PHONE_NUMBER {
+            return CLLocationCoordinate2D(latitude: 41.31928184188881, longitude: 69.2594939976967)
+        }
+        return TestPlace.current
+    }
     
     override init() {
         super.init()
@@ -50,10 +55,8 @@ final class LocationManager: NSObject, ObservableObject, CLLocationManagerDelega
     }
     
     func requestLocation() {
-        let currentPhoneNumber = UserDefaults.standard.string(forKey: Constants.USER_PHONE) ?? ""
-        
-        if currentPhoneNumber == Constants.DEFAULT_PHONE_NUMBER {
-            setConstantLocation()
+        if let place = Self.fixedPlace {
+            use(place)
             return
         }
         
@@ -66,23 +69,16 @@ final class LocationManager: NSObject, ObservableObject, CLLocationManagerDelega
         }
     }
     
-    private func setConstantLocation() {
-        let constantLocation = CLLocation(latitude: constantLatitude, longitude: constantLongitude)
+    private func use(_ place: CLLocationCoordinate2D) {
+        UserDefaults.standard.set(place.latitude, forKey: "lat")
+        UserDefaults.standard.set(place.longitude, forKey: "lon")
         
-        UserDefaults.standard.set(constantLatitude, forKey: "lat")
-        UserDefaults.standard.set(constantLongitude, forKey: "lon")
-        
-        location = constantLocation
-        DataHolder.location = constantLocation.coordinate
-        
-        print("Using constant location for phone number: \(Constants.DEFAULT_PHONE_NUMBER)")
+        location = CLLocation(latitude: place.latitude, longitude: place.longitude)
+        DataHolder.location = place
     }
     
     func locationManager(_ manager: CLLocationManager, didChangeAuthorization status: CLAuthorizationStatus) {
-        let currentPhoneNumber = UserDefaults.standard.string(forKey: Constants.USER_PHONE) ?? ""
-        if currentPhoneNumber == Constants.DEFAULT_PHONE_NUMBER {
-            return
-        }
+        if Self.fixedPlace != nil { return }
         
         if isPermissionRequested && (status == .authorizedWhenInUse || status == .authorizedAlways) {
             isPermissionRequested = false
@@ -91,10 +87,7 @@ final class LocationManager: NSObject, ObservableObject, CLLocationManagerDelega
     }
     
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        let currentPhoneNumber = UserDefaults.standard.string(forKey: Constants.USER_PHONE) ?? ""
-        if currentPhoneNumber == Constants.DEFAULT_PHONE_NUMBER {
-            return
-        }
+        if Self.fixedPlace != nil { return }
         
         guard let newLocation = locations.last else { return }
         if newLocation != location {

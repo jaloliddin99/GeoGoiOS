@@ -19,10 +19,8 @@ final class PositionSharing: NSObject, CLLocationManagerDelegate {
     /// Calls `ended` when the server takes no more positions or the time is over, not after `stop`.
     func start(send: @escaping Send, ended: @escaping () -> Void) {
         stop()
-        // The test account has one fixed place.
-        let isTest = UserDefaults.standard.string(forKey: Constants.USER_PHONE) == Constants.DEFAULT_PHONE_NUMBER
-        newest = isTest ? DataHolder.location : nil
-        if !isTest {
+        newest = LocationManager.fixedPlace
+        if newest == nil {
             if locations.authorizationStatus == .notDetermined { locations.requestWhenInUseAuthorization() }
             locations.allowsBackgroundLocationUpdates = true
             locations.pausesLocationUpdatesAutomatically = false

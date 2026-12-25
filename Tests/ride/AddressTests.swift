@@ -20,4 +20,8 @@ func addressTests() async {
     check("the rest is not asked", asked, 2)
     let none = await PickupAddress.name(fallback: "point", lookups: [{ nil }, { nil }])
     check("nobody knows", none, "point")
+
+    let tashkent = TestPlace.place("41.3193, 69.2595")
+    check("test place", [tashkent?.latitude, tashkent?.longitude], [41.3193, 69.2595])
+    check("no test place", ["", "Tashkent", "41.3", "141, 69", "41, 69, 1"].compactMap(TestPlace.place).count, 0)
 }
