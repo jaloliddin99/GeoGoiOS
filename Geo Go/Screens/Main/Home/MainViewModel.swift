@@ -23,7 +23,8 @@ final class MainViewModel: ObservableObject {
     @Published var showCancelOrderAlert = false
     @Published var showCancelBottomDialog = false
     @Published var bottomSheetShown = false
-    @Published var showRateDriver = false
+    /// The ride that has just ended: its price is shown and its driver rated.
+    @Published var finishedRide: EndedRide?
     @Published var showBonusDialog = false
     @Published var showTariffDetailsDialog = false
     @Published var location: CLLocationCoordinate2D = DataHolder.location
@@ -689,12 +690,6 @@ final class MainViewModel: ObservableObject {
                 }
             }
         }
-        if order.state == 5 {
-            let amount = formatNumberWithSpaces(order.cost.amount - (order.usedBonuses ?? 0))
-            Task {
-                await ActivityManager.shared.startFinishOrderActivity(orderAmount: amount, bonusAmount: "2000 uzs", regNum: self.carNumber ?? "")
-            }
-        }
         if showStatus {
             handleUIByOrderStatus(order.state)
             if order.state < 5 { sendUserOrderIdAndLocs(orderId: id) }
@@ -1050,7 +1045,7 @@ final class MainViewModel: ObservableObject {
             case 4:
                 setStatus(value: 5)
             case 5:
-                showRateDriver = true
+                finishedRide = EndedRide(id: DataHolder.orderId)
                 orderEnded()
                 
             case 6, 7:

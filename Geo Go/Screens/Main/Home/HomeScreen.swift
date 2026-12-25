@@ -45,9 +45,9 @@ struct HomeScreen: View {
                     DialogBottomCancelOrder(mainVm: viewModel)
                 }
             }
-            .sheet(isPresented: $viewModel.showRateDriver) {
+            .sheet(item: $viewModel.finishedRide) { ride in
                 BottomSheet {
-                    DialogRateDriver(viewModel: viewModel, invokeDialog: $viewModel.showRateDriver) { action in }
+                    DialogRateDriver(viewModel: viewModel, ride: ride)
                 }
             }
             .sheet(isPresented: $viewModel.showBonusDialog, content: {
