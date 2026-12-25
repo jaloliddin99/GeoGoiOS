@@ -6,7 +6,36 @@ struct EndedRide: Identifiable, Equatable {
     let id: Int64
 }
 
+/// Which place of an order is being chosen.
+enum PlaceChoice: String, Identifiable {
+    case pickup, destination, stop
+
+    var id: String { rawValue }
+}
+
 extension MainViewModel {
+
+    // MARK: - Places
+
+    /// Where the passenger's last rides went.
+    var recentPlaces: [RecentPlace] {
+        RecentPlace.distinct((addressHistoryResponse ?? []).compactMap { order in
+            guard let place = order.route.last, let position = place.position else { return nil }
+            return RecentPlace(name: place.name, latitude: position.lat, longitude: position.lon)
+        })
+    }
+
+    func metersAway(_ place: RecentPlace) -> Double {
+        location.distance(to: CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude))
+    }
+
+    func minutesAway(_ place: RecentPlace) -> Int { calAvgTime(aDistance: metersAway(place), speed: speed) }
+
+    /// The addresses of the order: as they were chosen, or after a restart as the server has them.
+    var routeNames: [String] {
+        if status < 2 || !locationHolder.isEmpty { return locationHolder.map(\.addressName) }
+        return (getOrderDetail?.route ?? []).map { $0.point.info.alias ?? "" }
+    }
 
     func signedHeaders(_ signature: GenerateReturn) -> [String: String] {
         [

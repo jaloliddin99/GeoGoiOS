@@ -166,7 +166,7 @@
 
 "enter_sms_code" = "SMS kodini kiriting";
 
-"payment_via_card" = "Karta orqali to'lov:";
+"payment_via_card" = "Karta orqali to'lov";
 
 
 "door_to_door" = "Eshikdan eshikkacha";
@@ -228,3 +228,20 @@
 "cancel_sms" = "Orqaga qaytasizmi? Yangi kod kerak bo'ladi.";
 "yes" = "Ha";
 "no" = "Yo'q";
+"area_not_served" = "Biz bu hududda hali faoliyatimizni boshlamadik";
+"no_tariffs_found" = "Tariflar topilmadi";
+"done" = "Tayyor";
+"select" = "Tanlash";
+"no_addresses_found" = "Manzillar topilmadi";
+"write_your_feedback" = "Fikringizni yozing";
+"car_search" = "Avtomobil qidirilmoqda";
+"my_location" = "Mening joylashuvim";
+"show_route" = "Butun yo'nalishni ko'rsatish";
+"menu" = "Menyu";
+"back" = "Orqaga";
+"details" = "Tafsilotlar";
+"payment_via_cash" = "Naqd pul to'lovi";
+"comment_call_first" = "Kelishdan oldin telefon qiling";
+"comment_change" = "100 000 dan qaytim";
+"comment_empty_boot" = "Yukxona bo'sh bo'lsin";
+"comment_seat_belts" = "Xavfsizlik kamarlari bo'lsin";

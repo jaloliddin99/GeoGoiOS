@@ -1,48 +1,33 @@
-//
-//  RateView.swift
-//  Geo Go
-//
-//  Created by Jaloliddin Abdullaev on 07/08/24.
-//
 import SwiftUI
 
+/// Five stars to tap, or to draw a finger over.
 struct StarRating: View {
-    @Binding var rating: Int // Use an Int for clarity
-    let maxRating: Int
-    let onRatingChanged: (Int) -> Void
-    
-    init(rating: Binding<Int>, maxRating: Int, onRatingChanged: @escaping (Int) -> Void) {
-        self._rating = rating
-        self.maxRating = maxRating
-        self.onRatingChanged = onRatingChanged
-    }
-    
+    @Binding var rating: Int
+
+    private let stars = 1...5
+    private let size: CGFloat = 52
+
     var body: some View {
-        HStack(spacing: 10) {
-            ForEach(1...maxRating, id: \.self) { index in
-                Image(systemName: index <= rating ? "star.fill" : "star.fill")
-                    .resizable()
-                    .aspectRatio(contentMode: .fit)
-                    .frame(width: 40, height: 40)
-                    .foregroundColor(index <= rating ? .yellow : .appGray)
-                    .onTapGesture {
-                        withAnimation {
-                            rating = index
-                            onRatingChanged(index)
-                        }
-                    }
+        HStack(spacing: 0) {
+            ForEach(stars, id: \.self) { star in
+                Image(systemName: "star.fill")
+                    .font(.system(size: 32))
+                    .foregroundStyle(star <= rating ? Look.star : Look.outline)
+                    .frame(width: size, height: size)
             }
         }
-    }
-}
-
-struct StarRating_Previews: PreviewProvider {
-    @State static var previewRating: Int = 3 // State for testing
-    
-    static var previews: some View {
-        StarRating(rating: $previewRating, maxRating: 5) { newRating in
-            print("New rating: \(newRating)")
+        .contentShape(.rect)
+        .gesture(
+            DragGesture(minimumDistance: 0).onChanged { touch in
+                rating = min(stars.upperBound, max(stars.lowerBound, Int(touch.location.x / size) + 1))
+            }
+        )
+        .sensoryFeedback(.selection, trigger: rating)
+        .accessibilityElement()
+        .accessibilityLabel("rate_driver".localize())
+        .accessibilityValue("\(rating)/\(stars.upperBound)")
+        .accessibilityAdjustableAction { direction in
+            rating = min(stars.upperBound, max(stars.lowerBound, rating + (direction == .increment ? 1 : -1)))
         }
-        .padding()
     }
 }

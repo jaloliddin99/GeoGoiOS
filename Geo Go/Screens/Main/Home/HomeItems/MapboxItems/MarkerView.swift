@@ -1,98 +1,108 @@
-//
-//  MarkerView.swift
-//  Geo Go
-//
-//  Created by Jaloliddin Abdullaev on 02/07/24.
-//
-
 import Foundation
 import SwiftUI
 import Lottie
 
-
+/// The pin in the middle of the map: the point under its tip is where the passenger will be picked up.
 struct MarkerView: View {
-    
     @ObservedObject var viewModel: MainViewModel
 
-    
     var body: some View {
-        
-        let height = viewModel.orderGoViewHeight
-        VStack(alignment: .center, spacing: 0) {
-            MainMarkerBox(viewModel: viewModel)
-                .background(Color.blue)
-                .cornerRadius(12)
-                .frame(maxHeight: 56)
-                .padding(.horizontal, 24)
-               
-            Rectangle()
-                .frame(width: 2.4, height: 28)
-                .background(Color.black)
-                .cornerRadius(1.2, corners: [.bottomLeft, .bottomRight])
+        GeometryReader { screen in
+            let safe = screen.safeAreaInsets
+            let height = screen.size.height + safe.top + safe.bottom
+            // While an address is being chosen the map is moved up by the panel, and the pin with it.
+            let covered = viewModel.status == 1 ? viewModel.panelHeight + safe.bottom : 0
+            MapPin(
+                minutes: viewModel.serviceNotAvailable ? nil : viewModel.pickupMinutes,
+                address: viewModel.serviceNotAvailable ? nil : viewModel.locationHolder.first?.addressName,
+                isMoving: viewModel.markerOffset != 0,
+                isNaming: viewModel.isNamingPickup,
+                isOff: viewModel.serviceNotAvailable
+            )
+            .frame(height: 0, alignment: .bottom)
+            .position(x: screen.size.width / 2, y: (height - covered) / 2 - safe.top)
+            .animation(.easeInOut(duration: 0.4), value: covered)
         }
-        .padding(.bottom, viewModel.status > 0 ? (height + 42) : 42)
-        .animation(.easeInOut(duration: 0.4), value: viewModel.status)
-
+        .allowsHitTesting(false)
     }
 }
 
-struct MainMarkerBox: View {
-    @ObservedObject var viewModel: MainViewModel
+/// A round head on a thin stem. The end of the stem is the bottom of this view.
+struct MapPin: View {
+    var minutes: Int?
+    var address: String?
+    var isMoving = false
+    var isNaming = false
+    /// Where the service does not work.
+    var isOff = false
 
+    private var fill: Color { isOff ? Look.textDisabled : Look.brand }
 
     var body: some View {
-        HStack(alignment: .center) {
-            ZStack{
-                let isShowingMarker: Double = viewModel.markerOffset.isEqual(to: 0) ? 1 : 0
-                let isShowingLottie: Double = viewModel.markerOffset.isEqual(to: 0) ? 0 : 1
-                MinuteTextView()
-                    .opacity(isShowingMarker)
-                LottieEmptyStateView(fileName: "marker_location")
-                    .frame(width: 48, height: 48)
-                    .background(Color.white)
-                    .cornerRadius(12)
-                    .padding(4)
-                    .opacity(isShowingLottie)
+        VStack(spacing: 0) {
+            if let address, !isMoving, !isNaming {
+                Text(address)
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(Look.textPrimary)
+                    .lineLimit(1)
+                    .padding(.horizontal, 12)
+                    .frame(height: 32)
+                    .floating(in: .capsule)
+                    .frame(maxWidth: 240)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, 8)
+                    .transition(.scale(scale: 0.8, anchor: .bottom).combined(with: .opacity))
             }
-            
-            AddressView(viewModel: viewModel, markerOffset: $viewModel.markerOffset)
-                .padding(.leading, 12)
-                .padding(.trailing, 12)
+            head
+            Capsule()
+                .fill(fill)
+                .frame(width: 3, height: 16)
         }
-        .background(.main)
-      
+        .offset(y: isMoving ? -12 : 0)
+        .background(alignment: .bottom) {
+            // Where the pin will come down.
+            Circle()
+                .fill(Look.shadow.opacity(0.45))
+                .frame(width: 6, height: 6)
+                .offset(y: 3)
+                .opacity(isMoving ? 1 : 0)
+        }
+        .animation(.spring(duration: 0.25), value: isMoving)
+        .animation(.easeOut(duration: 0.2), value: isNaming)
+    }
+
+    private var head: some View {
+        ZStack {
+            if isNaming, !isMoving {
+                ProgressView().tint(.white)
+            } else if let minutes, !isMoving {
+                VStack(spacing: -2) {
+                    Text(String(minutes)).font(.system(size: 17, weight: .bold))
+                    Text("min".localize()).font(.system(size: 11, weight: .medium))
+                }
+                .foregroundStyle(.white)
+            } else {
+                Circle().fill(.white).frame(width: 10, height: 10)
+            }
+        }
+        .frame(width: 48, height: 48)
+        .background(fill, in: .circle)
+        .overlay { Circle().strokeBorder(.white, lineWidth: 2.5) }
+        .shadow(color: Look.shadow.opacity(0.25), radius: 6, y: 3)
     }
 }
 
-struct MinuteTextView: View {
-    var body: some View {
-        VStack(alignment: .center, spacing: 0){
-            Text("5")
-                .font(.system(size: 24, weight: .bold))
-                .foregroundColor(.main)
-            Text("min".localize())
-                .font(.system(size: 9, weight: .medium))
-                .foregroundColor(.main)
-        }
-        .frame(maxWidth: 48, maxHeight: 48)
-        .background(Color.white)
-        .cornerRadius(12)
-        .padding(4)
-        
-    }
-}
-
-struct AddressView: View {
+/// The pickup of an order that has a destination: the pin, standing on the map itself.
+struct PickupMark: View {
     @ObservedObject var viewModel: MainViewModel
-    @Binding var markerOffset: CGFloat
 
     var body: some View {
-        let name = markerOffset != 0 || viewModel.isNamingPickup ? "searching_with_dot" :
-        (viewModel.locationHolder.isEmpty ? "point_on_map" : viewModel.locationHolder[0].addressName)
-        Text(LocalizedStringKey(name.localize()))
-            .font(.system(size: 16))
-            .foregroundColor(.white)
-            .lineLimit(1)
+        MapPin(minutes: viewModel.pickupMinutes)
+            .padding(.horizontal, 8)
+            .padding(.top, 8)
+            // UIKit makes the view higher than this by the height of the status bar.
+            .frame(maxHeight: .infinity, alignment: .bottom)
+            .ignoresSafeArea()
     }
 }
 

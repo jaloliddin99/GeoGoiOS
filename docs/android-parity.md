@@ -166,7 +166,6 @@ permission from Apple in its entitlements. No push about an order can arrive. It
 | --- | --- |
 | Second Back to leave (4d479a70), call permissions page (1b1dcb47), foreground service | Android only |
 | Route button crash (6af04337) | iOS keeps no such unset value |
-| Move to Compose and the November 2026 redesign | A different interface; the iOS design stays unless the user decides otherwise |
 | Bank card pictures (8378b8ac) | Part of card payment, which another person handles |
 
 ## Older gaps, outside this work
@@ -180,7 +179,6 @@ above.
 - Second order during a ride (the button does nothing)
 - Baby chair (the row does nothing)
 - Order for another person: name and phone are asked for, then not sent
-- Comment for the driver: it is only kept if the comment row is opened a second time
 - Deleting the account goes to `feed.geogo.io` without saying whose account it is
 
 ## Before building
@@ -188,3 +186,18 @@ above.
 - `Package.resolved` is ignored by git, and Mapbox and Socket.IO follow a branch, not a version. A fresh copy would get
   today's versions, which may not fit this code. The Mac's file has the versions that belong to it; it should be in git.
 - The Mac had 7.9 GB free on 2026-12-25. A clean build with Mapbox and Firebase needs several of them.
+
+## The look of the Android app
+
+The user decided on 2026-12-25 that the iOS app gets the look of the Android redesign.
+
+- Done: the login pages; the map with its pin and markers; the home sheet; address search; the order form with tariffs,
+  wishes, comment and bonuses; the search for a driver; the ride with its details; cancelling and rating.
+  The colours are in `Design/Look.swift`, the shared pieces in `Design/MapPieces.swift` and `Design/RouteCard.swift`.
+- Not done: the menu and what opens from it (trips, news, discount, profile, about), chat, card payment.
+- Android has these and iOS does not: choosing the destination with the pin on the map, ordering a second car, and
+  taking a single stop out of an order.
+- "Order another person" stays on the phone in both apps: neither sends the name and the number to the server.
+
+Changed on the way: wishes and the comment now reach the order; the chosen tariff no longer falls back to the first one
+when the list is loaded again; the pin comes down when the map stops moving, not when all of it has loaded.

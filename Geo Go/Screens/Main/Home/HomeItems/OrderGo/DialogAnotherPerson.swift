@@ -1,82 +1,43 @@
-//
-//  DialogAnotherPerson.swift
-//  Geo Go
-//
-//  Created by Jaloliddin Abdullaev on 13/07/24.
-//
-
 import SwiftUI
-import iPhoneNumberField
-import PhoneNumberKit
 
-
-
-struct UserNameAndPhone{
+struct UserNameAndPhone: Equatable {
     let name: String
     let phone: String
 }
 
+/// Who rides, when the passenger orders for somebody else.
 struct DialogAnotherPerson: View {
-    
-    @Binding var showOtherPersonDialog: Bool
-    @Binding var userNameAndPhone: UserNameAndPhone?
-    
-    
-    @State private var name: String = ""
-    @State private var phone: String = ""
-    @State private var pn: PhoneNumber?
+    @ObservedObject var viewModel: MainViewModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+    @State private var phone = PhoneFormat.code(country: nil)
+    @State private var isPhoneFocused = false
 
-    var isButtonDisabled: Bool {
-        return name.count < 3 || pn == nil
-    }
-    
     var body: some View {
-        
-        VStack(alignment: .leading){
-            Text("enter_another_person".localize())
-                .font(.title)
-                .fontWeight(.bold)
-                .padding(EdgeInsets(top: 24, leading: 12, bottom: 12, trailing: 12))
-               
-            
-            TextField("Sadullla", text: $name)
-                .padding()
-                .frame(maxWidth: .infinity, maxHeight: 56)
-                .background(Color(.secondarySystemBackground))
-                .cornerRadius(10)
-                .padding(.horizontal, 12)
-
-            iPhoneNumberField(text: $phone)
-                .flagHidden(false)
-                .flagSelectable(true)
-                .defaultRegion("UZ")
-                .font(UIFont(size: 24, weight: .bold, design: .rounded))
-                .onNumberChange(perform: { code in
-                    if code != nil {
-                        pn = code
-                    }else{
-                        pn = nil
-                    }
-                    
-                })
-                .padding()
-                .background(Color(.secondarySystemBackground))
-                .cornerRadius(8)
-                .padding(.horizontal, 12)
-
-            
-            
-            Spacer()
-            Button(action: {
-                userNameAndPhone = UserNameAndPhone(name: name, phone: phone)
-                showOtherPersonDialog.toggle()
-            }, label: {
-                GGButton(title: "save")
-            })
-            .disabled(isButtonDisabled)
-            .opacity(isButtonDisabled ? 0.5 : 1.0)
-            .padding()
+        VStack(alignment: .leading, spacing: 12) {
+            SheetTitle("order_another_person".localize())
+                .padding(.top, 8)
+            SheetField(hint: "enter_your_name".localize(), text: $name)
+            AuthFieldFrame(icon: "phone", isFocused: isPhoneFocused) {
+                PhoneField(digits: $phone, isFocused: $isPhoneFocused, isFirst: false)
+            }
+            PrimaryButton(title: "save".localize()) {
+                viewModel.otherPassenger = UserNameAndPhone(
+                    name: name.trimmingCharacters(in: .whitespacesAndNewlines),
+                    phone: PhoneFormat.grouped(phone)
+                )
+                dismiss()
+            }
+            .disabled(name.trimmingCharacters(in: .whitespaces).count < 2 || !PhoneFormat.isComplete(phone))
+            .padding(.top, 4)
         }
-        .presentationDetents([.medium])
+        .padding(.horizontal, 16)
+        .padding(.bottom, 16)
+        .fittedSheet()
+        .onAppear {
+            guard let person = viewModel.otherPassenger else { return }
+            name = person.name
+            phone = PhoneFormat.digits(person.phone)
+        }
     }
 }

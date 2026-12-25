@@ -137,7 +137,7 @@
 "status_driver_coming" = "Júrikshi sizge keliwde!";
 
 "enter_amount" = "Summani kiriting:";
-"order_with_bonus" = "Заказ с бонусами";
+"order_with_bonus" = "Bonus penen";
 "select_language" = "Tilni tanlang";
 
 "whats_up" = "Näme jañalıq?";
@@ -149,7 +149,7 @@
 "from" = "dan";
 "no_available_car" = "Bo'sh mashina yo'q";
 "contact" = "Bog'lanish";
-"share" = "Делиться";
+"share" = "Bólisiw";
 
 "add_stops" = "Bekat qo'shish";
 "arrival" = "Manzil";
@@ -161,8 +161,8 @@
 
 "enter_sms_code" = "SMS kodini kiriting";
 
-"payment_via_card" = "Karta orqali to'lov:";
-"payment_via_cash" = "Naqd pul to'lov:";
+"payment_via_card" = "Karta orqali to'lov";
+"payment_via_cash" = "Naqd pul to'lov";
 
 "door_to_door" = "Esikten esikke";
 "turn_on_air_conditioner" = "Konditsionerdi qosıñ";
@@ -222,3 +222,19 @@
 "cancel_sms" = "Artqa qaytasız ba? Jańa kod kerek boladı.";
 "yes" = "Awa";
 "no" = "Yaq";
+"area_not_served" = "Biz bul aymaqta ele is baslamadıq";
+"no_tariffs_found" = "Tarifler tabılmadı";
+"done" = "Tayar";
+"select" = "Saylaw";
+"no_addresses_found" = "Mánziller tawılmadı";
+"write_your_feedback" = "Pikirińizdi jazıń";
+"car_search" = "Avtomobil qıdırılıp atır";
+"my_location" = "Meniń jaylasqan jerim";
+"show_route" = "Pútkil baǵdardı kórsetiw";
+"menu" = "Menyu";
+"back" = "Artqa";
+"details" = "Maǵlıwmatlar";
+"comment_call_first" = "Keliwden aldın qońıraw qılıń";
+"comment_change" = "100 000 nan qaytım";
+"comment_empty_boot" = "Bagaj bos bolsın";
+"comment_seat_belts" = "Qáwipsizlik remenleri bolsın";

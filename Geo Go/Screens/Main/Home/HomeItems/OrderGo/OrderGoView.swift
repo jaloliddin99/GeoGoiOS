@@ -1,312 +1,187 @@
-//
-//  OrderGoView.swift
-//  Geo Go
-//
-//  Created by Jaloliddin Abdullaev on 03/07/24.
-//
-
 import SwiftUI
-import Shimmer
 
+/// The order before it is made: the way, the tariff, how it is paid and what else the passenger wishes.
 struct OrderGoView: View {
-    @ObservedObject var mainViewModel: MainViewModel
-    @State private var showWishDialog = false
-    @State private var selectedItem: ServiceTariff?
-    @State private var selectedTab: Int = 0
-    @State private var isButtonDisabled: Bool = true
-
-    @Namespace private var animation
-    
-    @State private var topBarHeight: CGFloat = 0
-    @State private var mainContentHeight: CGFloat = 0
+    @ObservedObject var viewModel: MainViewModel
+    @State private var isShowingWishes = false
 
     var body: some View {
         VStack(spacing: 0) {
             Spacer()
-            topBar
-            mainContent()
-        }
-        .onReceive(mainViewModel.$tariff) {
-            updateSelectedItem(from: $0)
-        }
-        .ignoresSafeArea()
-    }
-    
-    private var topBar: some View {
-        HStack {
-            Button(action: {
-                isButtonDisabled = true
-                mainViewModel.setStatus(value: 0)
-                mainViewModel.retainFirstElement()
-            }) {
-                DrawerBtn(name: "left-arrow", fromAssets: true, color: .txt)
-            }
-            .shadow(color: .black.opacity(0.1),radius: 16)
-
-            Spacer()
-            locationButton
-        }
-        .padding(.horizontal, 12)
-    }
-    
-    private func mainContent() -> some View {
-        let tariffs = mainViewModel.tariff?.tariffs
-        let array = Array(tariffs?.enumerated() ?? [].enumerated())
-        
-        return VStack(spacing: 4) {
-            carSelectionSection(array: array, tariffs: tariffs)
-            AddressField(mainViewModel: mainViewModel)
-                .padding(.horizontal, 16)
-            PaymentAndWishSection(showWishDialog: $showWishDialog)
-                .padding(.horizontal, 16)
-            orderButton
-        }
-        .background(Color.white)
-        .cornerRadius(12, corners: [.topLeft, .topRight])
-        .padding(.top, 12)
-        .shadow(color: .black.opacity(0.1),radius: 16)
-
-    }
-    
-    private func carSelectionSection(array: [(offset: Int, element: ServiceTariff)],
-                                     tariffs: [ServiceTariff]?) -> some View {
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 10) {
-                    ForEach(array, id: \.element.id) { index, orderInfo in
-                        CarSelectionView(item: orderInfo, isSelected: selectedTab == index, animation: animation) {
-                            handleCarSelection(index: index, orderInfo: orderInfo, tariffs: tariffs, proxy: proxy)
-                        }.id(index)
+            HStack {
+                CircleButton(icon: "chevron.left", label: "back".localize(), action: viewModel.leaveOrderForm)
+                Spacer()
+                if viewModel.locationHolder.count > 1 {
+                    CircleButton(icon: "point.topleft.down.to.point.bottomright.curvepath", label: "show_route".localize()) {
+                        viewModel.wholeRouteAsked.send()
                     }
+                } else {
+                    LocationButton(viewModel: viewModel)
                 }
-                .padding()
             }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 12)
+            panel
         }
+        .sheet(isPresented: $isShowingWishes) { DialogWish(viewModel: viewModel) }
     }
-    
-    // MARK: - Order Button
-    private var orderButton: some View {
-//        Button(action: {
-//            if mainViewModel.bonusResponse.balance <= 0 {
-//                let addresses = mainViewModel.locationHolder
-//                let lat = addresses[0].addressLocation.latitude
-//                let lon = addresses[0].addressLocation.longitude
-//                let createOrder = getCreateOrderRoute(addressList: addresses,bonusInt: 0)
-//                mainViewModel.createOrder(lat: lat,lon: lon, createOrderRequest: createOrder)
-//            } else {
-//                mainViewModel.isShowBonusDialog.toggle()
-//            }
-//        }) {
-//            GGButton(title: isButtonDisabled ? "no_available_car" : "order",
-//                     isDisabled: isButtonDisabled)
-//        }
-//        .disabled(isButtonDisabled)
-//        .padding(.horizontal, 12)
-//        .padding(.bottom, 32)
-//        .opacity(isButtonDisabled ? 0.5 : 1.0)
-        
-        Button(action: {
-            if mainViewModel.bonusResponse.balance <= 0 {
-                mainViewModel.orderRide(bonus: 0)
+
+    private var panel: some View {
+        VStack(spacing: 12) {
+            OrderAddresses(viewModel: viewModel)
+                .padding(.horizontal, 16)
+            tariffs
+            HStack(spacing: 8) {
+                PaymentTile()
+                Button { isShowingWishes = true } label: {
+                    OptionTile(icon: "slider.horizontal.3", title: "wishes".localize(), count: viewModel.wishCount)
+                }
+                .buttonStyle(PressedStyle())
+            }
+            .padding(.horizontal, 16)
+            PrimaryButton(title: "order".localize(), isLoading: viewModel.isCreatingOrder) {
+                if viewModel.bonusResponse.balance <= 0 {
+                    viewModel.orderRide(bonus: 0)
+                } else {
+                    viewModel.isShowBonusDialog = true
+                }
+            }
+            .disabled(viewModel.chosenTariff == nil)
+            .padding(.horizontal, 16)
+        }
+        .padding(.top, 16)
+        .padding(.bottom, 12)
+        .mapPanel(height: $viewModel.panelHeight)
+    }
+
+    @ViewBuilder private var tariffs: some View {
+        if let list = viewModel.tariff?.tariffs {
+            if list.isEmpty {
+                Text("no_tariffs_found".localize())
+                    .font(.system(size: 16))
+                    .foregroundStyle(Look.textSecondary)
+                    .frame(height: CarSelectionView.height)
             } else {
-                mainViewModel.isShowBonusDialog.toggle()
-            }
-        }) {
-            GGButton(title: "order")
-        }
-        .padding(.horizontal, 12)
-        .padding(.bottom, 32)
-    }
-    
-    // MARK: - Helper Functions
-    private func handleCarSelection(index: Int, orderInfo: ServiceTariff, tariffs: [ServiceTariff]?, proxy: ScrollViewProxy) {
-        withAnimation(.easeInOut) {
-            selectedTab = index
-            proxy.scrollTo(index, anchor: .center)
-        }
-        guard let tariffs = tariffs else { return }
-        let tariff = tariffs[index]
-        DataHolder.tariffId = tariff.id
-        selectedItem = orderInfo
-        
-        updateButtonState()
-        
-        if tariffs[index] == DataHolder.selectedTariff {
-            mainViewModel.showTariffDetailsDialog.toggle()
-        }
-        DataHolder.selectedTariff = tariff
-        let name = convertTariff(lang: DataHolder.lang, data: tariff)
-        UserDefaults.standard.set(tariff.minCost, forKey: Constants.MIN_COST)
-        UserDefaults.standard.set(name, forKey: Constants.TARIFF)
-        UserDefaults.standard.set(tariff.icon, forKey: Constants.TARIFF_ICON)
-    }
-    
-    private func updateButtonState() {
-        if let selectedItem {
-            if selectedItem.minArriveTime == nil || selectedItem.minArriveTime == -1 {
-                isButtonDisabled = true
-            }else{
-                isButtonDisabled = false
-            }
-        }else{
-            isButtonDisabled = true
-        }
-    }
-    
-    private func updateSelectedItem(from result: ServiceResponse?) {
-        guard let tariffs = result?.tariffs, !tariffs.isEmpty else { return }
-        selectedItem = tariffs.first
-        updateButtonState()
-        let name = convertTariff(lang: DataHolder.lang, data: selectedItem!)
-        UserDefaults.standard.set(name, forKey: Constants.TARIFF)
-        UserDefaults.standard.set(selectedItem!.icon, forKey: Constants.TARIFF_ICON)
-    }
-    
-    var locationButton: some View {
-        Button(action: {
-            mainViewModel.FLAG_LOCATION_REQUESTED = true
-            mainViewModel.requestUserLocation()
-        }) {
-            DrawerBtn(name: "location_btn", fromAssets: true, color: .txt)
-        }
-        .rotationEffect(Angle(degrees: 45))
-        .shadow(color: .black.opacity(0.1),radius: 16)
-
-    }
-}
-
-struct AddressField: View {
-    @ObservedObject var mainViewModel: MainViewModel
-    @State private var showAddressesDialog = false
-    
-    var body: some View {
-        
-        let holder = mainViewModel.locationHolder
-        
-        if !holder.isEmpty {
-            HStack(alignment: .center,spacing: 8) {
-                Image("route_image")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxHeight: 64)
-                
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(holder[0].addressName)
-                        .fontWeight(.medium)
-                        .lineLimit(1)
-                    
-                    Divider()
-                    
-                    HStack {
-                        if holder.count == 1{
-                            Button {
-                                mainViewModel.isSearchDialogShowing = true
-                            } label: {
-                                HStack(alignment: .center){
-                                    Image(systemName: "magnifyingglass")
-                                        .foregroundColor(.black.opacity(0.7))
-                                    
-                                    Text("txt_where_to_go".localize())
-                                        .fontWeight(.medium)
-                                        .foregroundColor(.black.opacity(0.7))
-                                    
-                                    Spacer()
+                ScrollViewReader { strip in
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(list) { tariff in
+                                CarSelectionView(item: tariff, isSelected: tariff.id == viewModel.chosenTariffId) {
+                                    choose(tariff, strip)
                                 }
+                                .id(tariff.id)
                             }
-                            Spacer()
-                        }else if holder.count == 2 {
-                            Text(holder[1].addressName)
-                                .fontWeight(.medium)
-                                .lineLimit(1)
-                                .foregroundColor(.txt)
-                            
-                            Spacer()
-                            Button(action: {
-                                if holder.count < 4 {
-                                    mainViewModel.isSearchDialogShowing = true
-                                }
-                            }, label: {
-                                Image(systemName: "plus")
-                                    .foregroundColor(.main)
-                            })
-                        }else{
-                            let text = String(format: NSLocalizedString("picked_locations", comment: ""), holder.count-1)
-                            Text(text.localize())
-                                .fontWeight(.medium)
-                                .lineLimit(1)
-                                .foregroundColor(.txt)
-                            
-                            Spacer()
-                            if holder.count < 4 {
-                                Button(action: {
-                                    if holder.count < 4 {
-                                        mainViewModel.isSearchDialogShowing = true
-                                    }
-                                }, label: {
-                                    Image(systemName: "plus")
-                                        .foregroundColor(.main)
-                                })
-                            }
-                            
                         }
                     }
-                    
-                }
-            }
-            .padding(12)
-            .background(RoundedRectangle(cornerRadius: 12)
-                .fill(Color(.secondarySystemBackground).opacity(0.7))
-            )
-        }
-    }
-    
-}
-
-
-
-
-struct PaymentAndWishSection: View {
-    @Binding var showWishDialog: Bool
-    @State var paymentMethod: String = getPaymentMethod()
-
-    var body: some View {
-        VStack {
-            HStack(alignment: .center) {
-                NavigationLink(destination: PaymentScreen(paymentMethod: $paymentMethod)) {
-                    
-                    let isCardMethod = getPaymentMethod() == "credit_card"
-                    Image(systemName: isCardMethod ? "creditcard.fill" : "dollarsign.circle")
-                        .foregroundColor(.main)
-                    
-                    Text(!isCardMethod ? "cash" : "card" )
-                        .foregroundColor(.txt)
-                    
-                    if isCardMethod {
-                        let card = UserDefaults.standard.string(forKey: Constants.SELECTED_CARD)!
-                        Text(card.suffix(4))
-                            .foregroundColor(.txt)
+                    .contentMargins(.horizontal, 16, for: .scrollContent)
+                    .onChange(of: viewModel.chosenTariffId) { _, id in
+                        withAnimation(.snappy) { strip.scrollTo(id, anchor: .center) }
                     }
                 }
-                
-                
-                Spacer()
-                Divider().frame(height: 24)
-                Spacer()
-                Button(action: {
-                    showWishDialog.toggle()
-                }) {
-                    Image(systemName: "text.aligncenter")
-                        .foregroundColor(.main)
-                    
-                    Text("wishes".localize())
-                        .foregroundColor(.txt)
+                .frame(height: CarSelectionView.height)
+            }
+        } else {
+            HStack(spacing: 8) {
+                ForEach(0..<3, id: \.self) { _ in Skeleton(cornerRadius: 16).frame(width: CarSelectionView.width) }
+            }
+            .padding(.leading, 16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(height: CarSelectionView.height)
+            .clipped()
+        }
+    }
+
+    /// A tap on the tariff that is chosen already tells more about it.
+    private func choose(_ tariff: ServiceTariff, _ strip: ScrollViewProxy) {
+        if tariff.id == viewModel.chosenTariffId {
+            viewModel.showTariffDetailsDialog = true
+        } else {
+            withAnimation(.easeOut(duration: 0.15)) { viewModel.chooseTariff(tariff) }
+        }
+    }
+}
+
+/// The pickup and the destination, each of which can be tapped to choose another place.
+private struct OrderAddresses: View {
+    @ObservedObject var viewModel: MainViewModel
+
+    var body: some View {
+        let places = viewModel.locationHolder
+        let isNaming = viewModel.isNamingPickup || (places.count < 2 && viewModel.markerOffset != 0)
+        RouteCard(rowHeight: 48) {
+            Button { viewModel.placeChoice = .pickup } label: {
+                line(isNaming ? "searching_with_dot".localize() : places.first?.addressName ?? "point_on_map".localize(), isHint: isNaming || places.isEmpty)
+            }
+        } destination: {
+            HStack(spacing: 4) {
+                Button { viewModel.placeChoice = .destination } label: {
+                    switch places.count {
+                        case ...1: line("txt_where_to_go".localize(), isHint: true)
+                        case 2: line(places[1].addressName)
+                        default: line(String(format: "picked_locations".localize(), places.count - 1))
+                    }
                 }
-                .sheet(isPresented: $showWishDialog) {
-                    DialogWish(dialogWish: $showWishDialog)
+                // With more stops than one this row names none of them, so there is nothing to change by a tap.
+                .disabled(places.count > 2)
+                if (2...3).contains(places.count) {
+                    Button { viewModel.placeChoice = .stop } label: {
+                        Image(systemName: "plus")
+                            .font(.system(size: 17, weight: .medium))
+                            .foregroundStyle(Look.onBrandSoft)
+                            .frame(width: 48, height: 48)
+                    }
+                    .accessibilityLabel("add_stops".localize())
+                    .padding(.trailing, -12)
                 }
             }
-            
-            .padding(.vertical, 8)
         }
+        .buttonStyle(PressedStyle())
+    }
+
+    private func line(_ text: String, isHint: Bool = false) -> some View {
+        Text(text)
+            .font(.system(size: 16))
+            .foregroundStyle(isHint ? Look.textSecondary : Look.textPrimary)
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+}
+
+private struct PaymentTile: View {
+    @State private var paymentMethod = getPaymentMethod()
+
+    var body: some View {
+        let isCard = paymentMethod == Constants.PAYMENT_TYPE_CARD
+        let number = UserDefaults.standard.string(forKey: Constants.SELECTED_CARD)?.suffix(4) ?? ""
+        NavigationLink(destination: PaymentScreen(paymentMethod: $paymentMethod)) {
+            OptionTile(
+                icon: isCard ? "creditcard" : "banknote",
+                title: isCard ? "\("card".localize()) \(number)" : "cash".localize()
+            )
+        }
+        .buttonStyle(PressedStyle())
+    }
+}
+
+private struct OptionTile: View {
+    let icon: String
+    let title: String
+    var count = 0
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon)
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(Look.onBrandSoft)
+            Text(title)
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(Look.textPrimary)
+                .lineLimit(1)
+            if count > 0 { SmallTag(text: String(count)) }
+        }
+        .padding(.horizontal, 12)
+        .frame(maxWidth: .infinity)
+        .frame(height: 48)
+        .background(Look.surfaceRaised, in: .rect(cornerRadius: 12))
     }
 }

@@ -1,98 +1,70 @@
-//
-//  DialogBonus.swift
-//  Geo Go
-//
-//  Created by Jaloliddin Abdullaev on 26/08/24.
-//
-
 import SwiftUI
 
+/// The passenger's bonuses, and how they are earned.
 struct DialogBonus: View {
     @ObservedObject var viewModel: MainViewModel
-    @State private var selectedBonusOption: BonusOptions?
-    
+    @State private var chosen = 0
+
     var body: some View {
-        VStack(spacing: 12) {
-            VStack {
-                HStack {
-                    Text(formatNumberWithSpaces(viewModel.bonusResponse.balance))
-                        .font(.system(size: 30, weight: .semibold))
-                        .foregroundColor(.white)
-                      
-                    Image("menu_icon")
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 30, height: 30)
-                }
-                
-                if let label = viewModel.discountModel {
-                    Text(label.label)
-                        .font(.system(size: 16, weight: .regular))
-                        .foregroundColor(.white)
+        VStack(spacing: 16) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("your_bonuses".localize())
+                    .font(.system(size: 14))
+                    .foregroundStyle(.white.opacity(0.8))
+                Text("\(RideBill.text(viewModel.bonusResponse.balance)) \(getCurrencySymbol())")
+                    .font(.system(size: 30, weight: .bold))
+                    .foregroundStyle(.white)
+                if let label = viewModel.discountModel?.label, !label.isEmpty {
+                    Text(label)
+                        .font(.system(size: 14))
+                        .foregroundStyle(.white.opacity(0.8))
+                        .padding(.top, 4)
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 20)
-            .frame(maxWidth: .infinity)
-            .background(.bgBlack)
-            .cornerRadius(20)
-            
-            if let discounts = viewModel.discountModel {
-                ScrollView(.vertical, showsIndicators: false) {
-                    LazyHStack(spacing: 8) {
-                        ForEach(discounts.list, id: \.self) { listItem in
-                            BonusNumber(option: listItem, selectedBonusOption: $selectedBonusOption)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(20)
+            .background(alignment: .trailing) {
+                Image(systemName: "gift.fill")
+                    .font(.system(size: 76))
+                    .foregroundStyle(.white.opacity(0.14))
+                    .rotationEffect(.degrees(-12))
+                    .padding(.trailing, 12)
+            }
+            .background(Look.brand, in: .rect(cornerRadius: 20))
+            .clipShape(.rect(cornerRadius: 20))
+
+            if let options = viewModel.discountModel?.list, !options.isEmpty {
+                let option = options[min(chosen, options.count - 1)]
+                if options.count > 1 {
+                    HStack(spacing: 8) {
+                        ForEach(Array(options.enumerated()), id: \.offset) { index, option in
+                            Button { chosen = index } label: {
+                                Text(option.count)
+                                    .font(.system(size: 17, weight: .medium))
+                                    .foregroundStyle(index == chosen ? Look.onBrandSoft : Look.textPrimary)
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: 48)
+                                    .background(index == chosen ? Look.brandSoft : Look.surfaceRaised, in: .rect(cornerRadius: 12))
+                            }
+                            .buttonStyle(PressedStyle())
                         }
                     }
                 }
-                .frame(maxHeight: 64)
-                .padding(.vertical, 30)
-                
-                if let selectedOption = selectedBonusOption {
-                    Text(selectedOption.title)
-                        .font(.system(size: 24, weight: .semibold))
-                        .frame(maxWidth: .infinity)
-                        .multilineTextAlignment(.center)
-                        .foregroundColor(.txt)
-                    
-                    Text(selectedOption.description)
-                        .font(.system(size: 18, weight: .regular))
-                        .frame(maxWidth: .infinity)
-                        .multilineTextAlignment(.center)
-                        .foregroundColor(.txt.opacity(0.6))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(option.title)
+                        .font(.system(size: 17, weight: .medium))
+                        .foregroundStyle(Look.textPrimary)
+                    Text(option.description)
+                        .font(.system(size: 14))
+                        .foregroundStyle(Look.textSecondary)
                 }
-                
-                Image("bonus_cash")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: .infinity)
-                    .padding()
-                    .padding()
-            }
-            Spacer()
-        }
-        .padding(16)
-        .onAppear{
-            if let option = viewModel.discountModel {
-                selectedBonusOption = option.list[0]
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-    }
-}
-
-struct BonusNumber: View {
-    let option: BonusOptions
-    @Binding var selectedBonusOption: BonusOptions?
-    var body: some View {
-        Button {
-            selectedBonusOption = option
-        } label: {
-            Text(option.count)
-                .font(.system(size: 24, weight: .medium))
-                .frame(width: 64, height: 64)
-                .foregroundColor(.main)
-                .background(Color(.secondarySystemBackground))
-                .cornerRadius(12)
-        }
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+        .padding(.bottom, 24)
+        .fittedSheet()
     }
 }

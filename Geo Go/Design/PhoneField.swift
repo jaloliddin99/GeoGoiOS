@@ -6,11 +6,13 @@ struct PhoneField: UIViewRepresentable {
     /// Digits only, with the country code.
     @Binding var digits: String
     @Binding var isFocused: Bool
+    /// Whether the keyboard opens with the page. It does not where another field comes first.
+    var isFirst = true
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeUIView(context: Context) -> UITextField {
-        let field = FocusingField()
+        let field = isFirst ? FocusingField() : UITextField()
         field.delegate = context.coordinator
         field.keyboardType = .phonePad
         field.textContentType = .telephoneNumber

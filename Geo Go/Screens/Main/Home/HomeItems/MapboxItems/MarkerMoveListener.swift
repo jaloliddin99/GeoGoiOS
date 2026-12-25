@@ -22,7 +22,6 @@ struct CustomMapView: UIViewRepresentable {
     func makeCoordinator() -> Coordinator {
         Coordinator(self)
     }
-    var isEdgeInsetsChanging: Bool = false
     
     func makeUIView(context: Context) -> MapView {
         let view = MapView(frame: .zero, mapInitOptions: MapInitOptions(cameraOptions: vp, styleURI: mapStyle))
@@ -73,10 +72,12 @@ struct CustomMapView: UIViewRepresentable {
         /// The stage of the ride whose whole line has been brought into view.
         private var shownLineFor: Int?
 
+        /// Until then the app itself moves the camera, and the pin stays down.
+        private var appMovesUntil = Date.distantPast
         private var cancellables = Set<AnyCancellable>()
         
         private var cameraChangedObserver: Cancelable?
-        private var cameraIdleObserver: Cancelable?
+        private var settling: DispatchWorkItem?
         private var styleObserver: Cancelable?
         
         init(_ parent: CustomMapView) {
@@ -103,7 +104,7 @@ struct CustomMapView: UIViewRepresentable {
                 .sink { coor in
                     guard viewModel.status == 1, coor.count > 1 else { return }
                     drawRoute(mapView, coor.map { $0.toCLL() })
-                    setCameraBounds(mapView, coor)
+                    setCameraBounds(mapView, coor, covered: self.covered(mapView, viewModel))
                 }
                 .store(in: &cancellables)
             
@@ -116,6 +117,24 @@ struct CustomMapView: UIViewRepresentable {
                             mapView.camera.ease(to: CameraOptions(center: details.route.first?.toMyPoint().toCLL() ?? viewModel.location, zoom: 15, pitch: 0), duration: 0.7)
                         }
                     }
+                }
+                .store(in: &cancellables)
+            
+            viewModel.mapMoves
+                .sink { [weak self] in self?.moveCamera(mapView, to: CameraOptions(center: $0, zoom: 16)) }
+                .store(in: &cancellables)
+            
+            viewModel.wholeRouteAsked
+                .sink { [weak self] in self?.showWholeRoute(viewModel, mapView) }
+                .store(in: &cancellables)
+            
+            // The pin stands in the middle of what the panel leaves free, so the map moves when the panel grows.
+            viewModel.$panelHeight
+                .removeDuplicates()
+                .receive(on: DispatchQueue.main)
+                .sink { [weak self] _ in
+                    guard let self, viewModel.status == 1, viewModel.locationHolder.count < 2 else { return }
+                    self.makeRoomForPanel(mapView, viewModel)
                 }
                 .store(in: &cancellables)
             
@@ -151,7 +170,7 @@ struct CustomMapView: UIViewRepresentable {
                 .sink { list in
                     if viewModel.status == 1 && list.count > 1 {
                         let loc = list.map { $0.toMyPoint() }
-                        setCameraBounds(mapView, loc)
+                        setCameraBounds(mapView, loc, covered: self.covered(mapView, viewModel))
                     }
                 }
                 .store(in: &cancellables)
@@ -159,27 +178,13 @@ struct CustomMapView: UIViewRepresentable {
             cameraChangedObserver = mapView.mapboxMap.onCameraChanged.observe { [weak self] _ in
                 DispatchQueue.main.async {
                     guard let self = self else { return }
-                    if !self.parent.isEdgeInsetsChanging {
+                    if Date() > self.appMovesUntil {
                         let vm = self.parent.viewModel
                         if (vm.status == 0 || vm.status == 1) && vm.locationHolder.count <= 1 {
                             self.parent.markerOffset = -50
                         }
                     }
-                }
-            }
-            
-           
-            cameraIdleObserver = mapView.mapboxMap.onMapIdle.observe { [weak self] _ in
-                DispatchQueue.main.async {
-                    guard let self = self else { return }
-                    if !self.parent.isEdgeInsetsChanging {
-                        let vm = self.parent.viewModel
-                        if (vm.status == 0 || vm.status == 1) && vm.locationHolder.count <= 1 {
-                            self.parent.markerOffset = 0
-                            let center = mapView.mapboxMap.cameraState.center
-                            self.parent.currentCenterCoordinate = center
-                        }
-                    }
+                    self.settle(mapView, viewModel)
                 }
             }
             
@@ -190,6 +195,49 @@ struct CustomMapView: UIViewRepresentable {
                 .store(in: &cancellables)
         }
         
+        private func covered(_ mapView: MapView, _ viewModel: MainViewModel) -> CGFloat {
+            viewModel.panelHeight + mapView.safeAreaInsets.bottom
+        }
+
+        /// Puts the pin down once the map has stood still for a moment, whether or not all of it has been loaded.
+        private func settle(_ mapView: MapView, _ viewModel: MainViewModel) {
+            settling?.cancel()
+            let next = DispatchWorkItem { [weak self, weak mapView] in
+                guard let self, let mapView else { return }
+                // A finger can rest on the map in the middle of a move.
+                if mapView.gestures.panGestureRecognizer.state == .changed { return self.settle(mapView, viewModel) }
+                guard viewModel.status < 2, viewModel.locationHolder.count < 2 else { return }
+                self.parent.currentCenterCoordinate = mapView.mapboxMap.cameraState.center
+                self.parent.markerOffset = 0
+            }
+            settling = next
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: next)
+        }
+
+        private func moveCamera(_ mapView: MapView, to camera: CameraOptions) {
+            appMovesUntil = Date().addingTimeInterval(0.6)
+            mapView.camera.fly(to: camera, duration: 0.4)
+        }
+
+        /// Moves the point under the pin to the middle of what the panel leaves free.
+        private func makeRoomForPanel(_ mapView: MapView, _ viewModel: MainViewModel) {
+            let camera = mapView.mapboxMap.cameraState
+            let insets = UIEdgeInsets(top: 0, left: 0, bottom: covered(mapView, viewModel), right: 0)
+            moveCamera(mapView, to: CameraOptions(center: camera.center, padding: insets, zoom: camera.zoom))
+        }
+
+        private func showWholeRoute(_ viewModel: MainViewModel, _ mapView: MapView) {
+            var points: [MyPoint]
+            if viewModel.status == 1 {
+                points = viewModel.routeCoordinates ?? viewModel.locationHolder.map { $0.toMyPoint() }
+            } else {
+                points = viewModel.driveLine.map { MyPoint(latitude: $0.latitude, longitude: $0.longitude) }
+                if points.isEmpty { points = viewModel.getOrderDetail?.route.map { $0.toMyPoint() } ?? [] }
+                if let car = viewModel.driverPosition { points.append(MyPoint(latitude: car.latitude, longitude: car.longitude)) }
+            }
+            setCameraBounds(mapView, points, covered: self.covered(mapView, viewModel))
+        }
+
         private func showDriver(_ viewModel: MainViewModel) {
             if let position = viewModel.driverPosition, (3...5).contains(viewModel.status) {
                 trackedCar?.move(to: position)
@@ -210,7 +258,7 @@ struct CustomMapView: UIViewRepresentable {
             trackedCar?.showInFront()
             if shownLineFor != viewModel.status {
                 shownLineFor = viewModel.status
-                setCameraBounds(mapView, line.map { MyPoint(latitude: $0.latitude, longitude: $0.longitude) })
+                setCameraBounds(mapView, line.map { MyPoint(latitude: $0.latitude, longitude: $0.longitude) }, covered: self.covered(mapView, viewModel))
             }
         }
 
@@ -232,7 +280,6 @@ struct CustomMapView: UIViewRepresentable {
             
             switch status {
                 case 0:
-                    self.parent.isEdgeInsetsChanging = true
                     removeRoute(mapView: mapView,"line-source")
                     trackedCar?.remove()
                     removeClientMarkerAnnotation(mapView: mapView)
@@ -240,21 +287,13 @@ struct CustomMapView: UIViewRepresentable {
                     removeCircleLayers(mapView: mapView)
                     mapView.viewAnnotations.removeAll()
                     
-                    var options = CameraOptions(center: loc, zoom: 15, pitch: 0)
-                    
-                    let edgeInsets = UIEdgeInsets(top: 0, left: 0, bottom: 0, right: 0)
-                    options.padding = edgeInsets
-                    mapView.camera.fly(to: options, duration: 0.4){_ in
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                            self.parent.isEdgeInsetsChanging = false
-                        }
-                    }
+                    moveCamera(mapView, to: CameraOptions(center: loc, padding: .zero, zoom: 15, pitch: 0))
                 case 1:
                     let holder = viewModel.locationHolder
                     if holder.isEmpty { return }
                     
                     if holder.count == 1 {
-                        self.configureCamera(mapView: mapView, padding: 250)
+                        makeRoomForPanel(mapView, viewModel)
                     }else {
                         var pointFeatures = holder.map { coordinate -> Feature in
                             return Feature(geometry: .point(Point(coordinate.addressLocation)))
@@ -264,7 +303,7 @@ struct CustomMapView: UIViewRepresentable {
                         }
                         mapView.viewAnnotations.removeAll()
                         addViewAnnotation(coordinate: holder.first!.addressLocation, mapView: mapView)
-                        setCameraBounds(mapView, myPoints)
+                        setCameraBounds(mapView, myPoints, covered: self.covered(mapView, viewModel))
                         
                         pointFeatures.removeLast()
                         addCircleLayers(mapView: mapView, userLocations: pointFeatures)
@@ -281,10 +320,8 @@ struct CustomMapView: UIViewRepresentable {
                     removeRoute(mapView: mapView, "line-source")
                     
                     
-                    if let coor = viewModel.getOrderDetail?.route.first?.point.coordinates {
-                        let locFromServer = CLLocationCoordinate2D(latitude: coor.lat, longitude: coor.lon)
-                        let loc = viewModel.locationHolder.first?.addressLocation ?? locFromServer
-                        
+                    // After a restart only the server knows the pickup.
+                    if let loc = viewModel.locationHolder.first?.addressLocation ?? viewModel.getOrderDetail?.route.first?.toMyPoint().toCLL() {
                         let initialOptions = CameraOptions(center: loc, padding: .zero, zoom: 15)
                         
                         mapView.camera.fly(to: initialOptions, duration: 0.0) { _ in
@@ -295,6 +332,9 @@ struct CustomMapView: UIViewRepresentable {
 
                 case 3, 4, 5:
                     self.carAnimationManager?.removeCarIconsFromMap()
+                    mapView.viewAnnotations.removeAll()
+                    removeDestMarkerAnnotation(mapView: mapView)
+                    removeCircleLayers(mapView: mapView)
                     removeRoute(mapView: mapView, "line-source")
                     if status == 5 { removeClientMarkerAnnotation(mapView: mapView) }
                     shownLineFor = nil
@@ -308,25 +348,9 @@ struct CustomMapView: UIViewRepresentable {
             }
         }
        
-        func configureCamera(mapView: MapView, padding: CGFloat) {
-            self.parent.isEdgeInsetsChanging = true
-            let currentCamera = mapView.mapboxMap.cameraState
-            
-            let edgeInsets = UIEdgeInsets(top: 0, left: 0, bottom: padding, right: 0)
-            
-            var cameraOptions = CameraOptions(center: currentCamera.center, zoom: currentCamera.zoom, bearing: currentCamera.bearing, pitch: currentCamera.pitch)
-            cameraOptions.padding = edgeInsets
-            
-            mapView.camera.fly(to: cameraOptions, duration: 0.4){_ in
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                    self.parent.isEdgeInsetsChanging = false
-                }
-            }
-        }
-        
         deinit {
             cameraChangedObserver?.cancel()
-            cameraIdleObserver?.cancel()
+            settling?.cancel()
             styleObserver?.cancel()
         }
         
@@ -334,7 +358,7 @@ struct CustomMapView: UIViewRepresentable {
             cancellables.forEach { $0.cancel() }
             cancellables.removeAll()
             cameraChangedObserver = nil
-            cameraIdleObserver = nil
+            settling?.cancel()
             carAnimationManager = nil
             trackedCar?.remove()
             trackedCar = nil

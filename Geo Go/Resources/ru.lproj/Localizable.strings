@@ -150,7 +150,7 @@
 "from" = "от";
 "no_available_car" = "Нет свободных машин";
 "contact" = "Связаться";
-"share" = "Делиться";
+"share" = "Поделиться";
 
 "add_stops" = "Добавить остановку";
 "arrival" = "Прибытие";
@@ -162,8 +162,8 @@
 "enter_sms_code" = "Введите СМС-код";
 
 
-"payment_via_card" = "Оплата картой:";
-"payment_via_cash" = "Оплата наличными:";
+"payment_via_card" = "Оплата картой";
+"payment_via_cash" = "Оплата наличными";
 
 "door_to_door" = "От двери до двери";
 "turn_on_air_conditioner" = "Включите кондиционер";
@@ -225,3 +225,18 @@
 "cancel_sms" = "Вернуться назад? Понадобится новый код.";
 "yes" = "Да";
 "no" = "Нет";
+"area_not_served" = "Мы не работаем в этом регионе";
+"no_tariffs_found" = "Тарифы не найдены";
+"done" = "Готово";
+"select" = "Выбрать";
+"no_addresses_found" = "Адреса не найдены";
+"write_your_feedback" = "Напишите свой отзыв";
+"car_search" = "Ищем машину";
+"my_location" = "Моё местоположение";
+"show_route" = "Показать весь маршрут";
+"menu" = "Меню";
+"back" = "Назад";
+"comment_call_first" = "Позвоните при подаче";
+"comment_change" = "Сдача со 100 000";
+"comment_empty_boot" = "Нужен пустой багажник";
+"comment_seat_belts" = "Нужны ремни безопасности";

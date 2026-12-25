@@ -1,30 +1,21 @@
-//
-//  BonusHomeItem.swift
-//  Geo Go
-//
-//  Created by Jaloliddin Abdullaev on 26/08/24.
-//
-
 import SwiftUI
 
+/// How many bonuses the passenger has, over the map.
 struct BonusHomeItem: View {
-    @ObservedObject var viewModel: MainViewModel
-    var body: some View {
-        HStack{
-            Text(formatNumberWtCurrency(viewModel.bonusResponse.balance))
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundColor(.txt)
-            
-            Image("menu_icon")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 32, height: 32)
-        }
-        .frame(maxHeight: 48, alignment: .center)
-        .padding(.horizontal, 12)
-        .background(.white)
-        .cornerRadius(16)
-        .shadow(color: .black.opacity(0.1),radius: 16)
+    let balance: Double
 
+    var body: some View {
+        HStack(spacing: 8) {
+            IconTile(icon: "gift.fill", size: 36, fill: Look.brandSoft, tint: Look.onBrandSoft)
+            Text(RideBill.text(balance))
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(Look.textPrimary)
+        }
+        .padding(.leading, 4)
+        .padding(.trailing, 16)
+        .frame(height: 44)
+        .floating(in: .capsule)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\("your_bonuses".localize()) \(RideBill.text(balance))")
     }
 }

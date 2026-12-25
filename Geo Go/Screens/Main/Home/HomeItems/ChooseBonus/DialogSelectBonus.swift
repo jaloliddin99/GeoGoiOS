@@ -1,141 +1,76 @@
-//
-//  DialogSelectBonus.swift
-//  Geo Go
-//
-//  Created by Jaloliddin Abdullaev on 22/07/24.
-//
-
 import SwiftUI
 
+/// Before an order of a passenger who has bonuses: how much of the ride to pay with them.
 struct DialogSelectBonus: View {
     @ObservedObject var viewModel: MainViewModel
-    
-    
-    @State private var inputText: String = ""
+    @State private var amount = ""
 
-    var isButtonDisabled: Bool {
-        let res = viewModel.bonusResponse
-        let amount: Double = Double(inputText) ?? 0
-        if res.balance == 0 {
-            return true
-        }else if (amount <= res.capabilities.max && amount >= res.capabilities.min) {
-            return false
-        } else {
-            return true
-        }
-         
-    }
-    
+    private var limits: Capabilities { viewModel.bonusResponse.capabilities }
+    private var most: Double { min(viewModel.bonusResponse.balance, limits.max) }
+    private var isAllowed: Bool { (Double(amount) ?? 0).isAllowed(from: limits.min, to: most) }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 12){
-            
+        VStack(alignment: .leading, spacing: 0) {
             Text("your_bonuses".localize())
-                .font(.system(size: 20, weight: .bold))
-                .foregroundColor(.main)
-                .padding(.top, 12)
-            
-            let bonus = viewModel.bonusResponse
-            Text(formatNumberWithSpaces(bonus.balance))
-                .font(.system(size: 40, weight: .bold))
-                .foregroundColor(.main)
-            
-            Spacer()
-            
+                .font(.system(size: 14))
+                .foregroundStyle(Look.textSecondary)
+                .padding(.top, 8)
+            Text("\(RideBill.text(viewModel.bonusResponse.balance)) \(getCurrencySymbol())")
+                .font(.system(size: 26, weight: .bold))
+                .foregroundStyle(Look.textPrimary)
             Text("bonus_desc".localize())
-                .font(.system(size: 16, weight: .medium))
-            
-          
-            let minText = NSLocalizedString("min", comment: "")
-            let maxText = NSLocalizedString("max", comment: "")
-            
-            
-            let hint = String(
-                format: NSLocalizedString("hint_format", comment: ""),
-                minText,
-                Int(bonus.capabilities.min),
-                maxText,
-                Int(bonus.capabilities.max)
-            )
-            
-            Text(hint.localize())
-                .foregroundColor(.main)
-                .font(.system(size: 20, weight: .medium))
-            
-            Spacer()
-
-            VStack(alignment: .leading, spacing: 4){
-                Text("bonus_short_desc".localize())
-                    .foregroundColor(.white)
-                    .font(.system(size: 16, weight: .semibold))
-                
-                HStack(alignment: .bottom){
-                    Text("enter_amount".localize())
-                        .foregroundColor(.white)
-                        .font(.system(size: 16, weight: .regular))
-                        .padding(.top, 12)
-                    
-                    Spacer()
-                    
-                    
-                    Text(getBonusAmount(inputText: inputText))
-                        .foregroundColor(.white)
-                        .font(.system(size: 20, weight: .medium))
-
-                    Spacer()
-                    
-                    Button {
-                        if bonus.balance > bonus.capabilities.max {
-                            inputText = String(Int(bonus.capabilities.max))
-                        }else if bonus.balance <= bonus.capabilities.max
-                                    && bonus.balance >= bonus.capabilities.min {
-                            inputText = String(Int(bonus.balance))
-                        }
-                    } label: {
-                        Image("magnet")
-                            .resizable()
-                            .frame(width: 20, height: 20)
+                .font(.system(size: 14))
+                .foregroundStyle(Look.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 8)
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("bonus_short_desc".localize())
+                        .font(.system(size: 14))
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text("enter_amount".localize())
+                            .font(.system(size: 14))
+                            .opacity(0.8)
+                        Text(RideBill.text(Double(amount) ?? 0))
+                            .font(.system(size: 22, weight: .bold))
                     }
-
-
                 }
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Button { amount = String(Int(most)) } label: {
+                    Text("max".localize())
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(Look.onBrandSoft)
+                        .frame(width: 56, height: 48)
+                        .background(.white, in: .rect(cornerRadius: 14))
+                }
+                .buttonStyle(PressedStyle())
+                .disabled(most < limits.min)
             }
             .padding(16)
-            .background(.main)
-            .cornerRadius(20)
-            .shadow(radius: 12)
-            
-            
-            CustomKeyboardView(inputText: $inputText)
-                .background(.blue)
-            
-            HStack{
-                Button {
-                    viewModel.orderRide(bonus: 0)
-                } label: {
-                    GGButton(title: "no_bonus_order")
-                        .frame(maxWidth: .infinity, minHeight: 50)
+            .background(Look.brand, in: .rect(cornerRadius: 20))
+            .padding(.top, 16)
+            Text("\("min".localize()) \(RideBill.text(limits.min)) · \("max".localize()) \(RideBill.text(limits.max)) \(getCurrencySymbol())")
+                .font(.system(size: 12))
+                .foregroundStyle(Look.textSecondary)
+                .padding(.top, 8)
+            CustomKeyboardView(inputText: $amount)
+                .padding(.vertical, 8)
+            HStack(spacing: 8) {
+                SoftButton(title: "no_bonus_order".localize()) { viewModel.orderRide(bonus: 0) }
+                PrimaryButton(title: "order_with_bonus".localize(), isLoading: viewModel.isCreatingOrder) {
+                    viewModel.orderRide(bonus: Double(amount) ?? 0)
                 }
-                Button {
-                    viewModel.orderRide(bonus: Double(inputText) ?? 0)
-                } label: {
-                    GGButton(title: "order_with_bonus", isDisabled: isButtonDisabled)
-                        .frame(maxWidth: .infinity, minHeight: 50)
-                }
-                .disabled(isButtonDisabled)
-
+                .disabled(!isAllowed)
             }
-            .frame(maxWidth: .infinity)
-            
-            Spacer()
-            
         }
         .padding(.horizontal, 16)
-        .edgesIgnoringSafeArea(.bottom)
+        .padding(.bottom, 12)
+        .fittedSheet()
     }
-    
-    private func getBonusAmount(inputText: String) -> String {
-        let sign = (UserDefaults.standard.string(forKey: Constants.sign) ?? "uzs").lowercased()
+}
 
-        return "\(inputText)\(inputText.isEmpty ? "" : " \(sign)")"
-    }
+private extension Double {
+    func isAllowed(from least: Double, to most: Double) -> Bool { self > 0 && self >= least && self <= most }
 }

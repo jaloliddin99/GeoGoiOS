@@ -1,174 +1,79 @@
-//
-//  SearchDriver.swift
-//  Geo Go
-//
-//  Created by Jaloliddin Abdullaev on 01/08/24.
-//
-
 import SwiftUI
 
+/// While a car is being looked for: rings around the pickup, and below them how long it takes already.
 struct SearchDriver: View {
     @ObservedObject var viewModel: MainViewModel
-    @State private var elapsedTime: Double = 0
-    private let maxTime: Double = 5 * 60
-    private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
-    
+    @State private var start = Date()
+
+    /// When the bar is full. The search goes on after that.
+    private static let usualTime: TimeInterval = 4 * 60
 
     var body: some View {
-        ZStack {
-            LottieEmptyStateView(fileName: "search_car")
-                .frame(width: UIScreen.main.bounds.width - 24, height: UIScreen.main.bounds.width - 24)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-            
-            Image("client_flag2")
-                .resizable()
-                .frame(width: 80, height: 80)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
-
-            VStack {
-                displayBottomView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-            }
-                        
+        ZStack(alignment: .bottom) {
+            SearchPulse()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+            panel
         }
-        .ignoresSafeArea()
-    }
-    
-    private func displayBottomView() -> some View {
-        VStack(spacing: 12) {
-            Rectangle()
-                .frame(width: 40, height: 5)
-                .foregroundColor(.gray.opacity(0.4))
-                .cornerRadius(10)
-            
-            Text("searching_car_dot".localize())
-                .font(.title2)
-                .fontWeight(.semibold)
-                .padding(.top, 4)
-            
-            HStack {
-                ProgressView(value: elapsedTime, total: maxTime)
-                    .progressViewStyle(LinearProgressViewStyle(tint: .main))
-                    .frame(height: 20)
-                
-                Text(formattedTime(elapsedTime))
-                    .font(.system(size: 20, weight: .semibold, design: .monospaced))
-                    .frame(width: 80, alignment: .trailing)
-                    .foregroundColor(.txt)
-            }
-            .onReceive(timer) { _ in
-                if elapsedTime < maxTime {
-                    elapsedTime += 1
-                }
-            }
-            
-            AddressFieldStatic(mainViewModel: viewModel)
-            
-            Button(action: {
-                viewModel.showCancelOrderAlert.toggle()
-            }, label: {
-                Text("cancel_order".localize().localized.capitalizeFirstLetter())
-                    .font(.system(size: 16))
-                    .fontWeight(.semibold)
-                    .frame(maxWidth: .infinity, maxHeight: 56)
-            })
-            .foregroundColor(.red)
-            .overlay(
-                RoundedRectangle(cornerRadius: 12)
-                    .stroke(.red, lineWidth: 1)
-            )
-            .background(.white)
-            .padding(.bottom, 16)
-
-
-
-            
-        }
-        .padding(16)
-        .background(.white)
-        .cornerRadius(12, corners: [.topLeft, .topRight])
-        .shadow(color: .black.opacity(0.1),radius: 16)
-
-    }
-    
-    private func formattedTime(_ value: Double) -> String {
-        let minutes = Int(value) / 60
-        let seconds = Int(value) % 60
-        return String(format: "%02d:%02d", minutes, seconds)
     }
 
-}
-
-struct SearchDriverAddress: View {
-    let flagName: String
-    let locationName: String
-    var body: some View {
-        HStack(alignment: .bottom){
-            Image(flagName)
-                .resizable()
-                .renderingMode(.template)
-                .foregroundColor(.white)
-                .padding(4)
-                .frame(width: 28, height: 28)
-                .background(Circle().fill(.main))
-            Text(locationName)
-                .font(.system(size: 20, weight: .medium))
-                .lineLimit(1)
-            Spacer()
-        }
-        .padding(.bottom, 16)
-    }
-}
-struct AddressFieldStatic: View {
-    @ObservedObject var mainViewModel: MainViewModel
-    
-    var body: some View {
-        let locations = mainViewModel.locationHolder
-        let count = locations.count
-        
-        HStack(alignment: .center, spacing: 8) {
-            if count == 1 {
-                Circle()
-                    .frame(width: 8, height: 8)
-                    .foregroundColor(.main)
-                
-                Text(locations.first?.addressName ?? "Unknown")
-                    .fontWeight(.medium)
-                    .lineLimit(1)
-            } else {
-                Image("route_image")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxHeight: 64)
-                
+    private var panel: some View {
+        VStack(spacing: 16) {
+            TimelineView(.periodic(from: start, by: 1)) { now in
+                let time = max(0, now.date.timeIntervalSince(start))
                 VStack(spacing: 12) {
-                    
-                    HStack {
-                        Text(locations.first?.addressName ?? "Unknown")
-                            .fontWeight(.medium)
-                            .lineLimit(1)
+                    HStack(alignment: .firstTextBaseline) {
+                        SheetTitle("car_search".localize())
                         Spacer()
+                        Text(String(format: "%02d:%02d", Int(time) / 60, Int(time) % 60))
+                            .font(.system(size: 15, weight: .medium).monospacedDigit())
+                            .foregroundStyle(Look.textSecondary)
                     }
-                    
-                    Divider()
-                    
-                    HStack {
-                        Text(locations.last?.addressName ?? "Error occurred")
-                            .fontWeight(.medium)
-                            .foregroundColor(.txt)
-                            .lineLimit(1)
-                        Spacer()
-                    }
+                    Capsule()
+                        .fill(Look.surfaceRaised)
+                        .overlay {
+                            Capsule()
+                                .fill(Look.brand)
+                                .scaleEffect(x: min(1, time / Self.usualTime), anchor: .leading)
+                                .animation(.linear(duration: 1), value: time)
+                        }
+                        .clipShape(.capsule)
+                        .frame(height: 4)
                 }
             }
-            
-            Spacer()
+            OrderedRoute(places: viewModel.routeNames)
+            SoftButton(title: "cancel_order".localize(), kind: .danger, isLoading: viewModel.isLoading) {
+                viewModel.showCancelOrderAlert = true
+            }
         }
-        .padding(12)
-        .frame(height: count == 1 ? 56 : nil)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(Color(.secondarySystemBackground).opacity(0.7))
-        )
+        .padding(.horizontal, 16)
+        .padding(.top, 24)
+        .padding(.bottom, 12)
+        .mapPanel(height: $viewModel.panelHeight)
+    }
+}
+
+/// Three rings that grow out of a point one after another.
+private struct SearchPulse: View {
+    private let seconds = 3.0
+    private let reach: CGFloat = 96
+
+    var body: some View {
+        TimelineView(.animation) { now in
+            let time = now.date.timeIntervalSinceReferenceDate / seconds
+            ZStack {
+                ForEach(0..<3, id: \.self) { ring in
+                    let grown = (time + Double(ring) / 3).truncatingRemainder(dividingBy: 1)
+                    Circle()
+                        .fill(Look.brand.opacity(0.28 * (1 - grown)))
+                        .frame(width: 2 * reach * grown, height: 2 * reach * grown)
+                }
+                Circle().fill(.white).frame(width: 20, height: 20).shadow(color: Look.shadow.opacity(0.25), radius: 4, y: 1)
+                Circle().fill(Look.brand).frame(width: 14, height: 14)
+            }
+            .frame(width: 2 * reach, height: 2 * reach)
+        }
+        .accessibilityHidden(true)
     }
 }

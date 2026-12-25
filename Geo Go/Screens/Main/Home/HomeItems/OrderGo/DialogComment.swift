@@ -1,54 +1,43 @@
-//
-//  DialogComment.swift
-//  Geo Go
-//
-//  Created by Jaloliddin Abdullaev on 13/07/24.
-//
-
 import SwiftUI
 
+/// A word to the driver, typed or picked from the usual ones.
 struct DialogComment: View {
-    
-    @Binding var showCommentDialog: Bool
-    @Binding var commentSend: String
+    @ObservedObject var viewModel: MainViewModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var comment = ""
 
-    @State private var comment: String = ""
-    var isButtonDisabled: Bool {
-        return comment.count < 4
-    }
-    
-   
+    private static let usual = ["comment_call_first", "comment_change", "comment_empty_boot", "comment_seat_belts"]
+
     var body: some View {
-        
-        VStack(alignment: .leading){
-            Text("enter_comment".localize())
-                .font(.title)
-                .fontWeight(.bold)
-                .padding(.top, 24)
-                .padding(.bottom, 12)
-            CommentField(comment: $comment, hint: "comment_hint_be_quick".localize())
-            Spacer()
-            Button(action: {
-                commentSend = comment
-                showCommentDialog.toggle()
-            }, label: {
-                GGButton(title: "save")
-            })
-            .disabled(isButtonDisabled)
-            .opacity(isButtonDisabled ? 0.5 : 1.0)
-            
+        VStack(alignment: .leading, spacing: 12) {
+            SheetTitle("comment".localize())
+                .padding(.top, 8)
+            SheetField(hint: "enter_comment".localize(), text: $comment)
+            if comment.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(Self.usual, id: \.self) { text in
+                        Button { comment = text.localize() } label: {
+                            Text(text.localize())
+                                .font(.system(size: 14, weight: .medium))
+                                .foregroundStyle(Look.textPrimary)
+                                .padding(.horizontal, 14)
+                                .frame(height: 44)
+                                .background(Look.surfaceRaised, in: .rect(cornerRadius: 12))
+                        }
+                        .buttonStyle(PressedStyle())
+                    }
+                }
+            }
+            PrimaryButton(title: "save".localize()) {
+                viewModel.comment = comment.trimmingCharacters(in: .whitespacesAndNewlines)
+                dismiss()
+            }
+            .disabled(comment.isEmpty && viewModel.comment.isEmpty)
+            .padding(.top, 4)
         }
         .padding(.horizontal, 16)
-        .presentationDetents([.medium])
-    }
-}
-
-
-struct DialogComment_Previews: PreviewProvider {
-    @State static var dialogWish = true
-    @State static var commentSend: String = "hello"
-
-    static var previews: some View {
-        DialogComment(showCommentDialog: $dialogWish, commentSend: $commentSend)
+        .padding(.bottom, 16)
+        .fittedSheet()
+        .onAppear { comment = viewModel.comment }
     }
 }

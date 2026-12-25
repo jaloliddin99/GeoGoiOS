@@ -156,8 +156,8 @@
 "from" = "from";
 "no_available_car" = "No available cars";
 
-"contact" = "Связаться";
-"share" = "Делиться";
+"contact" = "Contact";
+"share" = "Share";
 
 "add_stops" = "Add a stop";
 "arrival" = "Arrival";
@@ -166,8 +166,8 @@
 "arrival_time" = "Pickup at ~%@";
 "call_to_driver" = "Contact with driver";
 
-"payment_via_card" = "Payment by card:";
-"payment_via_cash" = "Payment by cash:";
+"payment_via_card" = "Payment by card";
+"payment_via_cash" = "Payment by cash";
 
 
 "door_to_door" = "Door to Door";
@@ -230,3 +230,19 @@
 "cancel_sms" = "Are you sure you want to go back? You will need a new code.";
 "yes" = "Yes";
 "no" = "No";
+"area_not_served" = "We do not work in this area yet";
+"no_tariffs_found" = "No tariffs found";
+"done" = "Done";
+"select" = "Select";
+"no_addresses_found" = "No addresses found";
+"write_your_feedback" = "Write your feedback";
+"car_search" = "Looking for a car";
+"my_location" = "My location";
+"show_route" = "Show the whole route";
+"menu" = "Menu";
+"back" = "Back";
+"details" = "Details";
+"comment_call_first" = "Please call before coming";
+"comment_change" = "Change from 100,000";
+"comment_empty_boot" = "An empty boot, please";
+"comment_seat_belts" = "Working seat belts, please";

@@ -13,51 +13,43 @@ struct HomeScreen: View {
     @ObservedObject private var viewModel = MainViewModel.shared
 
     @State private var selectedScreen: DestinationScreen? = nil
+    /// The tariff's details were closed with the button for promo codes.
+    @State private var isAskingForDiscount = false
     
     var body: some View {
         NavigationStack {
             ZStack {
                 mapLayer
-                if viewModel.status == 0 || viewModel.status == 1 {
-                    if viewModel.locationHolder.count < 2 {
-                        MarkerView(viewModel: viewModel)
-                            .offset(y: viewModel.markerOffset)
-                            .animation(.easeInOut, value: viewModel.markerOffset)
-                    }
+                if viewModel.status < 2, viewModel.locationHolder.count < 2 {
+                    MarkerView(viewModel: viewModel)
                 }
                 contentViews
                 drawerLayer
             }
+            // Sheets bring their own keyboard; what is behind them stays where it is.
+            .ignoresSafeArea(.keyboard)
+            .toolbar(.hidden, for: .navigationBar)
             .alert(item: $viewModel.alertItem, content: createAlert)
-            .alert(isPresented: $viewModel.showCancelOrderAlert, content: cancelOrderAlert)
-            .sheet(isPresented: $viewModel.isSearchDialogShowing) {
-                BottomSheet {
-                    SearchScreenDialog(viewModel: viewModel)
-                }
+            .alert("cancel_order".localize(), isPresented: $viewModel.showCancelOrderAlert) {
+                Button("cancel_order".localize(), role: .destructive, action: viewModel.cancelMyOrder)
+                Button("continue".localize(), role: .cancel) {}
+            } message: {
+                Text("cancel_order_question".localize())
             }
-            .sheet(isPresented: $viewModel.isShowBonusDialog) {
-                BottomSheet {
-                    DialogSelectBonus(viewModel: viewModel)
-                }
+            .sheet(item: $viewModel.placeChoice) { SearchScreenDialog(viewModel: viewModel, choice: $0) }
+            .sheet(isPresented: $viewModel.isShowBonusDialog) { DialogSelectBonus(viewModel: viewModel) }
+            .sheet(item: $viewModel.cancelledRide) { DialogBottomCancelOrder(viewModel: viewModel, ride: $0) }
+            .sheet(item: $viewModel.finishedRide, onDismiss: viewModel.checkEndedRides) {
+                DialogRateDriver(viewModel: viewModel, ride: $0)
             }
-            .sheet(item: $viewModel.cancelledRide) { ride in
-                BottomSheet {
-                    DialogBottomCancelOrder(mainVm: viewModel, ride: ride)
-                }
-            }
-            .sheet(item: $viewModel.finishedRide, onDismiss: viewModel.checkEndedRides) { ride in
-                BottomSheet {
-                    DialogRateDriver(viewModel: viewModel, ride: ride)
-                }
-            }
-            .sheet(isPresented: $viewModel.showBonusDialog, content: {
-                BottomSheet {
-                    DialogBonus(viewModel: viewModel)
-                }
-            })
+            .sheet(isPresented: $viewModel.showBonusDialog) { DialogBonus(viewModel: viewModel) }
             .sheet(isPresented: $viewModel.showTariffDetailsDialog) {
-                BottomSheet {
-                    TariffDetailsView(item: DataHolder.selectedTariff!)
+                if isAskingForDiscount { selectedScreen = .discount }
+                isAskingForDiscount = false
+            } content: {
+                TariffDetailsView(viewModel: viewModel) {
+                    isAskingForDiscount = true
+                    viewModel.showTariffDetailsDialog = false
                 }
             }
             .onAppear {
@@ -77,19 +69,6 @@ struct HomeScreen: View {
               dismissButton: alertItem.dismissButton)
     }
 
-    private func cancelOrderAlert() -> Alert {
-        Alert(
-            title: Text("cancel_order"),
-            message: Text("cancel_order_question"),
-            primaryButton: .destructive(Text("cancel_order")) {
-                viewModel.cancelMyOrder()
-            },
-            secondaryButton: .cancel(Text("continue")) {
-                viewModel.showCancelOrderAlert.toggle()
-            }
-        )
-    }
-    
     private var mapLayer: some View {
         let uri = StyleURI(rawValue: "mapbox://styles/geogoapp/clghsbol4005301r7dqsxfu1n")!
         let cameraOptions = CameraOptions(center: viewModel.location, zoom: 17, pitch: 0)

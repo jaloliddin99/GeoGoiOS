@@ -11,4 +11,6 @@ PositionSending.swift
 RouteChange.swift
 OrderChatToken.swift
 TestPlace.swift
+TariffTexts.swift
+RecentPlaces.swift
 ../Design/PhoneFormat.swift

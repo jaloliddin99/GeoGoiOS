@@ -149,6 +149,8 @@ func imageNameForType(_ type: String) -> String {
     switch type {
         case Constants.CAR_PEREGON:
             return "car_peregon"
+        case Constants.CAR_KOMFORT:
+            return "car_blue"
         case Constants.CAR_TYPE_3:
             return "car_comfort"
         case Constants.CAR_DELIVERY:

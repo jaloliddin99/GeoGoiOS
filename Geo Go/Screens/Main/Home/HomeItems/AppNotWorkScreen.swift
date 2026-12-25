@@ -1,87 +1,33 @@
-//
-//  AppNotWorkScreen.swift
-//  Geo Go
-//
-//  Created by Jaloliddin Abdullaev on 14/04/25.
-//
-
-
-
 import SwiftUI
-import Combine
 
+/// Says that there are no cars where the pin is. The map stays free, so that another place can be chosen.
 struct AppNotWorkScreen: View {
     @ObservedObject var viewModel: MainViewModel
+
     var body: some View {
-        ZStack{
-            DrawerAndBonusButton(viewModel: viewModel)
-                .offset(y: viewModel.markerOffset != 0 ? -200 : 0)
-                .animation(.spring(response: 0.4, dampingFraction: 0.6, blendDuration: 0), value: viewModel.markerOffset)
-
-            VStack{
-                Spacer()
-                LocationButton(viewModel: viewModel, paddingBottom: 12)
-                VStack(spacing: 20) {
-                    HStack {
-                        ZStack {
-                            Circle()
-                                .fill(Color(.systemGray6))
-                                .frame(width: 40, height: 40)
-                            
-                            Image(systemName: "location.fill")
-                                .resizable()
-                                .scaledToFit()
-                                .frame(width: 20, height: 20)
-                                .foregroundColor(.black)
-                        }
-                        
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(String(format: NSLocalizedString("service_not_supported", comment: "Service not supported message"), viewModel.locationHolder.isEmpty ? "point_on_map".localize() : viewModel.locationHolder[0].addressName))
-                                .font(.title3)
-                                .lineLimit(nil)
-                                .fixedSize(horizontal: false, vertical: true)
-                            
-                                .fontWeight(.bold)
-                            
-                            Text("try_different_address".localize())
-                                .font(.subheadline)
-                                .foregroundColor(.gray)
-                        }
-                        
-                        Spacer()
-                        
-                        Image(systemName: "chevron.right")
-                            .foregroundColor(.gray)
-                            .padding(.trailing, 8)
-                    }
-                    .padding(.horizontal)
-                    
-                    Button(action: {
-                        
-                    }) {
-                        Text("enter_address".localize())
-                            .fontWeight(.medium)
-                            .frame(maxWidth: .infinity)
-                            .padding()
-                            .background(Color(.systemGray6))
-                            .cornerRadius(10)
-                    }
-                    .padding(.horizontal)
-                    .padding(.bottom, 40)
-                    
+        VStack(spacing: 0) {
+            if viewModel.status == 0 { MapTopBar(viewModel: viewModel) }
+            Spacer()
+            HStack {
+                if viewModel.status == 1 {
+                    CircleButton(icon: "chevron.left", label: "back".localize(), action: viewModel.leaveOrderForm)
                 }
-                .padding(.top, 20)
-                .background(Color.white)
-                .cornerRadius(16, corners: [.topLeft, .topRight])
+                Spacer()
+                LocationButton(viewModel: viewModel)
             }
-            .ignoresSafeArea()
-            .offset(y: viewModel.markerOffset != 0 ? 200 : 0)
-            .animation(.easeInOut(duration: 0.2), value: viewModel.markerOffset)
-
-            
+            .padding(.horizontal, 16)
+            .padding(.bottom, 12)
+            HStack(spacing: 12) {
+                IconTile(icon: "mappin.slash", size: 44, fill: Look.dangerSoft, tint: Look.danger)
+                Text("area_not_served".localize())
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(Look.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 20)
+            .mapPanel(height: $viewModel.panelHeight)
         }
-        
-
-       
     }
 }

@@ -1,113 +1,82 @@
-//
-//  DialogWish.swift
-//  Geo Go
-//
-//  Created by Jaloliddin Abdullaev on 13/07/24.
-//
-
 import SwiftUI
 
+/// What the passenger wishes besides the ride: a word to the driver, another passenger, and what the tariff offers.
 struct DialogWish: View {
-    @Binding var dialogWish: Bool
-    @State var lists = DataHolder.listOptions
-    
-    @State private var showCommentDialog = false
-    @State private var showAnotherUserDialog = false
+    @ObservedObject var viewModel: MainViewModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var isWritingComment = false
+    @State private var isNamingPassenger = false
+    /// What was chosen when the sheet opened: a change means other prices.
+    @State private var before: Set<Int64>?
 
-    @State private var comment: String = ""
-    @State private var namePhone: UserNameAndPhone? = nil
+    private var options: [OptionsClass] { DataHolder.listOptions.filter { $0.tariffId == viewModel.chosenTariffId } }
 
-    
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            
-            
-            Form{
-                Section(header: Text("wish".localize())){
-                    WishListItem(title: "comment", subTitle: comment, action: {
-                        showCommentDialog.toggle()
-                        DataHolder.globalComment = comment
-                    })
-                    .sheet(isPresented: $showCommentDialog){
-                        DialogComment(showCommentDialog: $showCommentDialog, commentSend: $comment)
+            SheetTitle("wishes".localize())
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+            wish("comment", value: viewModel.comment.isEmpty ? nil : viewModel.comment) {
+                isWritingComment = true
+            } clear: {
+                viewModel.comment = ""
+            }
+            wish("order_another_person", value: viewModel.otherPassenger.map { "\($0.name) · \($0.phone)" }) {
+                isNamingPassenger = true
+            } clear: {
+                viewModel.otherPassenger = nil
+            }
+            if !options.isEmpty { Hairline().padding(.horizontal, 16).padding(.vertical, 8) }
+            ForEach(options, id: \.optionId) { option in
+                Toggle(option.optionName, isOn: Binding(
+                    get: { viewModel.chosenOptions.contains(option.optionId) },
+                    set: { isOn in
+                        if isOn { viewModel.chosenOptions.insert(option.optionId) } else { viewModel.chosenOptions.remove(option.optionId) }
                     }
-                
-                    
-                    WishListItem(title: "with_kids", action: {
-                        
-                    })
-                    
-                    let subTitle = namePhone == nil ? "" : "\(namePhone!.name) | \(namePhone!.phone)"
-                    WishListItem(title: "order_another_person", subTitle: subTitle, action: {
-                        showAnotherUserDialog.toggle()
-                    })
-                    
-                    .sheet(isPresented: $showAnotherUserDialog, content: {
-                        DialogAnotherPerson(showOtherPersonDialog: $showAnotherUserDialog, userNameAndPhone: $namePhone)
-                    })
-                }
-                Section(header: Text("options")){
-                    ForEach($lists, id: \.optionId) { $list in
-                        Toggle(list.optionName, isOn: $list.isChecked)
-                    }
-                }
-                
-                Section {
-                    Toggle("select_all", sources: $lists, isOn: \.isChecked)
+                ))
+                .font(.system(size: 16))
+                .foregroundStyle(Look.textPrimary)
+                .tint(Look.brand)
+                .padding(.horizontal, 16)
+                .frame(minHeight: 56)
+            }
+            Group {
+                if viewModel.wishCount > 0 {
+                    PrimaryButton(title: "done".localize()) { dismiss() }
+                } else {
+                    SoftButton(title: "close".localize()) { dismiss() }
                 }
             }
-            
-            Spacer()
-            
-            Button(action: {
-                dialogWish.toggle()
-            }, label: {
-                GGButton(title: "save")
-            })
-            .background(Color(UIColor.secondarySystemBackground))
-            .padding(.horizontal, 12)
+            .padding(16)
         }
-        
+        .fittedSheet()
+        .onAppear { if before == nil { before = viewModel.chosenOptions } }
+        .onDisappear { if let before, before != viewModel.chosenOptions { viewModel.serviceTariffRequest() } }
+        .sheet(isPresented: $isWritingComment) { DialogComment(viewModel: viewModel) }
+        .sheet(isPresented: $isNamingPassenger) { DialogAnotherPerson(viewModel: viewModel) }
     }
-}
 
-struct WishListItem: View {
-    var title: String
-    var subTitle: String = ""
-    var action: () -> Void
-    var body: some View {
-        Button(action: action) {
-            HStack{
-                VStack(alignment: .leading){
-                    Text(LocalizedStringKey(title))
-                        .foregroundColor(.black)
-                    
-                    if !subTitle.isEmpty {
-                        Text(subTitle)
-                            .font(.system(size: 14))
-                            .foregroundColor(.black.opacity(0.5))
+    private func wish(_ title: String, value: String?, open: @escaping () -> Void, clear: @escaping () -> Void) -> some View {
+        HStack(spacing: 0) {
+            Button(action: open) {
+                SheetRow(title: title.localize(), subtitle: value) {
+                    if value == nil {
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundStyle(Look.textSecondary)
                     }
-                    
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-                Image(systemName: "chevron.forward")
-                    .foregroundColor(.black.opacity(0.6))
             }
-            .padding(.horizontal, 12)
+            if value != nil {
+                Button(action: clear) {
+                    Image(systemName: "xmark")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(Look.textSecondary)
+                        .frame(width: 48, height: 48)
+                }
+                .accessibilityLabel("close".localize())
+            }
         }
-        .contentShape(Rectangle())
+        .buttonStyle(PressedStyle())
     }
 }
-
-
-
-struct DialogWish_Previews: PreviewProvider {
-    @State static var dialogWish = true
-    
-    static var previews: some View {
-        DialogWish(dialogWish: $dialogWish)
-    }
-}
-
-

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Searches for a new destination, or for one more stop, and sends it for the ride going on.
+/// Searches the place that a ride going on is changed to: one more stop, or another destination.
 struct RidePlaceSheet: View {
     @ObservedObject var viewModel: MainViewModel
     let change: RouteChange
@@ -14,70 +14,36 @@ struct RidePlaceSheet: View {
     @State private var hasFailed = false
 
     var body: some View {
-        VStack(spacing: 12) {
-            DialogToolBar(
-                showDialog: Binding(get: { true }, set: { if !$0 { dismiss() } }),
-                title: (change == .stop ? "add_stops" : "arrival").localize()
-            )
-
-            TextField("enter_address_here".localize(), text: $query)
-                .padding()
-                .frame(maxWidth: .infinity, maxHeight: 50)
-                .background(Color(.secondarySystemBackground))
-                .cornerRadius(10)
-                .onChange(of: query) {
-                    hasFailed = false
-                    if query.count > 2 { search.reverseLocation(address: query) }
+        VStack(spacing: 0) {
+            SheetGrip()
+            SheetHeader(title: (change == .stop ? "add_stops" : "arrival").localize()) { dismiss() }
+            VStack(alignment: .leading, spacing: 8) {
+                SheetField(hint: "enter_address_here".localize(), text: $query)
+                if hasFailed {
+                    Text("ride_route_not_changed".localize())
+                        .font(.system(size: 14))
+                        .foregroundStyle(Look.danger)
                 }
-
-            if hasFailed {
-                Text("ride_route_not_changed".localize())
-                    .font(.system(size: 14))
-                    .foregroundColor(.red)
-                    .frame(maxWidth: .infinity, alignment: .leading)
             }
-
-            ZStack {
-                ScrollView(.vertical, showsIndicators: false) {
-                    LazyVStack(spacing: 6) {
-                        // Until the user has typed something there is nothing to show.
-                        ForEach(Array((query.count > 2 ? search.reverseLocations ?? [] : []).enumerated()), id: \.offset) { _, place in
-                            row(place)
-                        }
-                    }
-                }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            PlaceResults(viewModel: viewModel, search: search, onChoose: choose)
                 .opacity(isSending ? 0.4 : 1)
                 .disabled(isSending)
-
-                if isSending { ProgressView() }
-            }
+                .overlay { if isSending { ProgressView().tint(Look.brand) } }
         }
-        .padding(.horizontal, 16)
+        .presentationDetents([.large])
+        .sheetLook()
+        .onChange(of: query) {
+            hasFailed = false
+            search.search(query)
+        }
     }
 
-    private func row(_ place: GeocodingResponseModel) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: "location")
-                .frame(width: 32, height: 32)
-                .background(Color.white)
-                .clipShape(Circle())
-            Text(place.displayName)
-                .font(.system(size: 16))
-                .lineLimit(2)
-            Spacer()
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(Color(.secondarySystemBackground))
-        .cornerRadius(10)
-        .contentShape(Rectangle())
-        .onTapGesture { choose(place) }
-    }
-
-    private func choose(_ place: GeocodingResponseModel) {
+    private func choose(_ place: RecentPlace) {
         isSending = true
         Task { @MainActor in
-            let isChanged = await viewModel.changeRoute(change, orderId: orderId, name: place.displayName, lat: place.lat, lon: place.lon)
+            let isChanged = await viewModel.changeRoute(change, orderId: orderId, name: place.name, lat: place.latitude, lon: place.longitude)
             isSending = false
             // After a refusal another place can be chosen.
             if isChanged { dismiss() } else { hasFailed = true }

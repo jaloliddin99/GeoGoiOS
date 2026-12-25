@@ -24,7 +24,6 @@
 		2565CF9C2C453CED00FCC08A /* PolyLineUtils.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2565CF9B2C453CED00FCC08A /* PolyLineUtils.swift */; };
 		2565CF9E2C4547FF00FCC08A /* Algorithms.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2565CF9D2C4547FF00FCC08A /* Algorithms.swift */; };
 		2565CFA02C4678CD00FCC08A /* MapBoxExt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2565CF9F2C4678CD00FCC08A /* MapBoxExt.swift */; };
-		2565CFA22C467FFC00FCC08A /* ViewAnnotation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2565CFA12C467FFC00FCC08A /* ViewAnnotation.swift */; };
 		2565CFA52C4E31CF00FCC08A /* DialogSelectBonus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2565CFA42C4E31CF00FCC08A /* DialogSelectBonus.swift */; };
 		2565CFA72C54FC3400FCC08A /* Bonus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2565CFA62C54FC3400FCC08A /* Bonus.swift */; };
 		2565CFA92C5B5CE900FCC08A /* CreateOrder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2565CFA82C5B5CE900FCC08A /* CreateOrder.swift */; };
@@ -95,7 +94,6 @@
 		25AF58CF2DB3CCB30025E9E4 /* TaxiRideStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25AF58CE2DB3CCB10025E9E4 /* TaxiRideStatus.swift */; };
 		25B20C1D2C5F67A100F50017 /* DialogBottomCancelOrder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25B20C1C2C5F67A100F50017 /* DialogBottomCancelOrder.swift */; };
 		25B20C1F2C5F6AC900F50017 /* CancelOrder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25B20C1E2C5F6AC900F50017 /* CancelOrder.swift */; };
-		25B20C232C63164F00F50017 /* TestView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25B20C222C63164F00F50017 /* TestView.swift */; };
 		25B20C262C6328C400F50017 /* GGImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25B20C252C6328C400F50017 /* GGImage.swift */; };
 		25B20C292C63464900F50017 /* FinishOrder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25B20C282C63464800F50017 /* FinishOrder.swift */; };
 		25B20C2C2C6347B000F50017 /* GGText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25B20C2B2C6347B000F50017 /* GGText.swift */; };
@@ -250,7 +248,6 @@
 		2565CF9B2C453CED00FCC08A /* PolyLineUtils.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PolyLineUtils.swift; sourceTree = "<group>"; };
 		2565CF9D2C4547FF00FCC08A /* Algorithms.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Algorithms.swift; sourceTree = "<group>"; };
 		2565CF9F2C4678CD00FCC08A /* MapBoxExt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapBoxExt.swift; sourceTree = "<group>"; };
-		2565CFA12C467FFC00FCC08A /* ViewAnnotation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewAnnotation.swift; sourceTree = "<group>"; };
 		2565CFA42C4E31CF00FCC08A /* DialogSelectBonus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DialogSelectBonus.swift; sourceTree = "<group>"; };
 		2565CFA62C54FC3400FCC08A /* Bonus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bonus.swift; sourceTree = "<group>"; };
 		2565CFA82C5B5CE900FCC08A /* CreateOrder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreateOrder.swift; sourceTree = "<group>"; };
@@ -321,7 +318,6 @@
 		25AF58CE2DB3CCB10025E9E4 /* TaxiRideStatus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaxiRideStatus.swift; sourceTree = "<group>"; };
 		25B20C1C2C5F67A100F50017 /* DialogBottomCancelOrder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DialogBottomCancelOrder.swift; sourceTree = "<group>"; };
 		25B20C1E2C5F6AC900F50017 /* CancelOrder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CancelOrder.swift; sourceTree = "<group>"; };
-		25B20C222C63164F00F50017 /* TestView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestView.swift; sourceTree = "<group>"; };
 		25B20C252C6328C400F50017 /* GGImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GGImage.swift; sourceTree = "<group>"; };
 		25B20C282C63464800F50017 /* FinishOrder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FinishOrder.swift; sourceTree = "<group>"; };
 		25B20C2B2C6347B000F50017 /* GGText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GGText.swift; sourceTree = "<group>"; };
@@ -568,7 +564,6 @@
 				2568779A2C25C91D0041E16A /* Buttons */,
 				256877972C25C6240041E16A /* UIKit Components */,
 				256EAED42C309D8900FA7A5C /* MapStyle.swift */,
-				25B20C222C63164F00F50017 /* TestView.swift */,
 				25B20C2D2C634B0300F50017 /* Line.swift */,
 				25B20C2F2C6355DF00F50017 /* RateView.swift */,
 				25B20C312C63978F00F50017 /* DialogToolBar.swift */,
@@ -682,7 +677,6 @@
 			isa = PBXGroup;
 			children = (
 				256877982C25C63C0041E16A /* LoadingView.swift */,
-				2565CFA12C467FFC00FCC08A /* ViewAnnotation.swift */,
 				25BC2C552C76093B00484F69 /* WebView.swift */,
 			);
 			path = "UIKit Components";
@@ -1244,7 +1238,6 @@
 				256877862C25C17C0041E16A /* AccessScreen.swift in Sources */,
 				252E5C212C3C075900C132AF /* Estimate.swift in Sources */,
 				256EAEB82C2D8B4F00FA7A5C /* HomeScreen.swift in Sources */,
-				2565CFA22C467FFC00FCC08A /* ViewAnnotation.swift in Sources */,
 				256EAED82C309DE900FA7A5C /* MapConfig.swift in Sources */,
 				256EAEDA2C309F9900FA7A5C /* HomeScreenDrawer.swift in Sources */,
 				25A51DCA2C6CDF6D00C2FBB0 /* MyTripsScreen.swift in Sources */,
@@ -1258,7 +1251,6 @@
 				256EAEC82C2F193700FA7A5C /* EnterCodeScreen.swift in Sources */,
 				2565CF912C42B7B700FCC08A /* DialogComment.swift in Sources */,
 				2568779C2C25C93D0041E16A /* GGButton.swift in Sources */,
-				25B20C232C63164F00F50017 /* TestView.swift in Sources */,
 				25B20C2C2C6347B000F50017 /* GGText.swift in Sources */,
 				256C138B2C99B670007FAAC9 /* OTPField.swift in Sources */,
 				25BFDB7D2C35CFA400D73993 /* OrderGoView.swift in Sources */,

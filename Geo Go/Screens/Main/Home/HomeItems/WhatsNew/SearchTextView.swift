@@ -1,115 +1,77 @@
-//
-//  SearchTextView.swift
-//  Geo Go
-//
-//  Created by Jaloliddin Abdullaev on 02/07/24.
-//
-
 import SwiftUI
-import CoreLocation
 
+/// Where an order begins: a tap on the field asks for the destination, the button orders a car without one.
 struct SearchTextView: View {
     @ObservedObject var viewModel: MainViewModel
+
     var body: some View {
-        ZStack{
-            HStack{
-                HStack(alignment: .center){
+        HStack(spacing: 8) {
+            Button { viewModel.placeChoice = .destination } label: {
+                HStack(spacing: 12) {
                     Image(systemName: "magnifyingglass")
-                        .foregroundColor(.black.opacity(0.7))
-                        .padding(.leading, 12)
-                    
-                    
+                        .font(.system(size: 19, weight: .medium))
+                        .foregroundStyle(Look.textPrimary)
                     Text("txt_where_to_go".localize())
+                        .font(.system(size: 16))
+                        .foregroundStyle(Look.textSecondary)
+                        .lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .foregroundColor(.black.opacity(0.7))
-                        .cornerRadius(10)
-                    
-                    Spacer()
-                }
-                .frame(minHeight: 56, maxHeight: 56)
-                .onTapGesture {
-                    viewModel.isSearchDialogShowing = true
-                }
-               
-                HStack(alignment: .center, spacing: 8){
-                    Text("txt_order_with_arrow".localize())
-                        .font(.system(size: 14, weight: .medium))
-                        .padding(.leading, 8)
-                        .foregroundColor(.white)
-                    
-                    Image(systemName: "arrow.right")
-                        .resizable()
-                        .foregroundColor(.white)
-                        .frame(minWidth: 17, maxWidth: 17, minHeight: 11, maxHeight: 11)
-                        .padding(.trailing, 8)
-                    
                 }
                 .frame(maxHeight: .infinity)
-                .background(.main)
-                .cornerRadius(12)
-                .padding(.trailing, 8)
-                .padding(.vertical, 8)
-                .onTapGesture {
-                    viewModel.setStatus(value: 1)
+            }
+            Button { viewModel.setStatus(value: 1) } label: {
+                Text("txt_order_with_arrow".localize())
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(Look.onBrandSoft)
+                    .lineLimit(1)
+                    .padding(.horizontal, 14)
+                    .frame(height: 44)
+                    .background(Look.surface, in: .rect(cornerRadius: 12))
+            }
+        }
+        .buttonStyle(PressedStyle())
+        .padding(.leading, 16)
+        .padding(.trailing, 6)
+        .frame(height: 56)
+        .raisedCard()
+        .padding(.horizontal, 16)
+    }
+}
+
+/// The places the passenger has ridden to; a tap orders a car there.
+struct PlaceChips: View {
+    @ObservedObject var viewModel: MainViewModel
+    let places: [RecentPlace]
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(places) { place in
+                    Button { viewModel.choose(place, as: .destination) } label: {
+                        HStack(spacing: 10) {
+                            IconTile(icon: "clock.arrow.circlepath", fill: Look.surface, tint: Look.onBrandSoft)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(place.name)
+                                    .font(.system(size: 15, weight: .medium))
+                                    .foregroundStyle(Look.textPrimary)
+                                    .frame(maxWidth: 160, alignment: .leading)
+                                    .fixedSize(horizontal: true, vertical: false)
+                                Text("\(viewModel.minutesAway(place)) \("min".localize())")
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(Look.textSecondary)
+                            }
+                            .lineLimit(1)
+                        }
+                        .padding(.leading, 8)
+                        .padding(.trailing, 16)
+                        .frame(height: 56)
+                        .raisedCard()
+                    }
+                    .buttonStyle(PressedStyle())
                 }
             }
         }
+        .contentMargins(.horizontal, 16, for: .scrollContent)
         .frame(height: 56)
-        .background(Color(.secondarySystemBackground))
-        .cornerRadius(12)
-        
-        
     }
 }
-
-
-
-
-
-
-
-struct ShortOrderInfoView: View {
-    @ObservedObject var viewModel: MainViewModel
-    var orderInfo: ShortOrderInfo
-    
-    var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "bookmark.fill")
-                .foregroundColor(.main)
-                .padding(8)
-                .frame(maxWidth: 32, maxHeight: 32)
-                .background(Color.white)
-                .cornerRadius(12)
-            
-            VStack(alignment: .leading){
-                Text(orderInfo.route[orderInfo.route.count-1].name)
-                    .font(.system(size: 16))
-                Text("\(orderInfo.state) min")
-                    .opacity(0.4)
-                    .font(.system(size: 12))
-            }
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .frame(maxWidth: 250, maxHeight: 56)
-        .background(Color(.secondarySystemBackground))
-        .cornerRadius(12)
-        
-        .onTapGesture(perform: {
-            let address = orderInfo.route[orderInfo.route.count-1]
-            let name = address.name
-            let lat = address.position?.lat ?? 0.0
-            let lon = address.position?.lon ?? 0.0
-            
-            let location = CLLocationCoordinate2D(latitude: lat, longitude: lon)
-            let uAddress = UserSelectedAddress(addressName: name, addressLocation: location)
-            viewModel.locationUpdated(uAddress)
-            viewModel.setStatus(value: 1)
-        })
-    }
-}
-
-
-
-
-

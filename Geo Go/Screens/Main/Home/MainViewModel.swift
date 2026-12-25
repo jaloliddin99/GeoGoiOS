@@ -17,7 +17,8 @@ final class MainViewModel: ObservableObject {
     
     @Published var isDrawerOpen = false
     @Published var markerOffset: CGFloat = 0
-    @Published var isSearchDialogShowing = false
+    /// The place of the order that is being searched for.
+    @Published var placeChoice: PlaceChoice?
     @Published var isShowBonusDialog = false
     @Published var isShowingMain = false
     @Published var showCancelOrderAlert = false
@@ -33,7 +34,11 @@ final class MainViewModel: ObservableObject {
     @Published var location: CLLocationCoordinate2D = DataHolder.location
     @Published var selectedLocation: CLLocationCoordinate2D = DataHolder.location
     @Published var refocusButtonListener = false
-    @Published var orderGoViewHeight: CGFloat = 250
+    /// How much of the map the panel at its foot covers, without the strip under the home indicator.
+    @Published var panelHeight: CGFloat = 250
+    /// Asks the map to show all of the route, or to go to a pickup that was chosen by its name.
+    let wholeRouteAsked = PassthroughSubject<Void, Never>()
+    let mapMoves = PassthroughSubject<CLLocationCoordinate2D, Never>()
     @Published var discountModel: DiscountModel?
     var isSetLocations = false
     @Published var status: Int = DataHolder.status {
@@ -42,6 +47,11 @@ final class MainViewModel: ObservableObject {
             if status == 1 {
                 serviceTariffRequest()
                 drawPlannedRoute()
+            }
+            // The next order starts with the first tariff again.
+            if status == 0 {
+                routeCoordinates = nil
+                if let first = tariff?.tariffs?.first { chooseTariff(first) }
             }
         }
     }
@@ -362,7 +372,7 @@ final class MainViewModel: ObservableObject {
                     if let res = response as? [NDriver] {
                         var tariffs = self.tariff?.tariffs
                         if tariffs != nil {
-                            changeDistance(response: res, tariffId: tariffId, list: &tariffs!, clientLocation: self.location)
+                            changeDistance(response: res, tariffId: tariffId, list: &tariffs!, clientLocation: self.locationHolder.first?.addressLocation ?? self.location)
                             self.tariff?.tariffs = tariffs
                         }
                     }
@@ -402,6 +412,43 @@ final class MainViewModel: ObservableObject {
     
     
     @Published var tariff: ServiceResponse?
+    /// The tariff the car will be ordered with.
+    @Published private(set) var chosenTariffId: Int64?
+
+    var chosenTariff: ServiceTariff? { tariff?.tariffs?.first { $0.id == chosenTariffId } }
+
+    /// How soon a car can be at the pickup; nil while that is not known or no car is near.
+    var pickupMinutes: Int? {
+        (chosenTariff ?? tariff?.tariffs?.first)?.minArriveTime.flatMap { $0 > 0 ? $0 : nil }
+    }
+
+    func chooseTariff(_ tariff: ServiceTariff) {
+        // The wishes belong to the tariff they were chosen for.
+        if chosenTariffId != tariff.id { chosenOptions = [] }
+        chosenTariffId = tariff.id
+        DataHolder.tariffId = tariff.id
+        DataHolder.selectedTariff = tariff
+        UserDefaults.standard.set(tariff.minCost, forKey: Constants.MIN_COST)
+        UserDefaults.standard.set(convertTariff(lang: DataHolder.lang, data: tariff), forKey: Constants.TARIFF)
+        UserDefaults.standard.set(tariff.icon, forKey: Constants.TARIFF_ICON)
+    }
+
+    /// What the passenger wishes for this order. The price depends on the options.
+    @Published var chosenOptions: Set<Int64> = [] {
+        didSet { DataHolder.option = chosenOptions.sorted() }
+    }
+    @Published var comment = "" {
+        didSet { DataHolder.globalComment = comment }
+    }
+    @Published var otherPassenger: UserNameAndPhone?
+
+    var wishCount: Int { chosenOptions.count + (comment.isEmpty ? 0 : 1) + (otherPassenger == nil ? 0 : 1) }
+
+    private func forgetWishes() {
+        chosenOptions = []
+        comment = ""
+        otherPassenger = nil
+    }
     @Published var serviceNotAvailable: Bool = false
     
     func serviceTariffRequest() {
@@ -436,13 +483,21 @@ final class MainViewModel: ObservableObject {
             switch result {
                 case .success(let response):
                     if let response = response as? ServiceResponse {
+                        // How far the cars are is asked again below; until then the last answer stands.
+                        let minutes = (self.tariff?.tariffs ?? []).reduce(into: [:]) { $0[$1.id] = $1.minArriveTime }
+                        var response = response
+                        response.tariffs = response.tariffs?.map { tariff in
+                            var tariff = tariff
+                            tariff.minArriveTime = tariff.minArriveTime ?? minutes[tariff.id]
+                            return tariff
+                        }
                         self.tariff = response
                         if let tariffs = response.tariffs, !tariffs.isEmpty {
                             serviceNotAvailable = false
                             self.discountModel = optionBonus(serviceResponse: tariff!, lang: DataHolder.lang)
                             DataHolder.serviceTariffConstant = response.tariffs
-                            DataHolder.tariffId = response.tariffs![0].id
-                            DataHolder.selectedTariff = response.tariffs![0]
+                            // The list comes again whenever the passenger walks on; what they chose stays chosen.
+                            chooseTariff(tariffs.first { status == 1 && $0.id == chosenTariffId } ?? tariffs[0])
                             DataHolder.listOptions.removeAll()
                             DataHolder.listOptions.append(contentsOf: dataSelect(data: response.tariffs!))
                             response.tariffs?.forEach({ tariff in
@@ -476,6 +531,7 @@ final class MainViewModel: ObservableObject {
     private func drawPlannedRoute() {
         guard status == 1, locationHolder.count > 1 else { return }
         let stops = locationHolder.map(\.addressLocation)
+        routeCoordinates = nil
         plannedRouteTask?.cancel()
         plannedRouteTask = Task { @MainActor [weak self] in
             guard let route = await DrivingRoute.through(stops, lang: DataHolder.lang),
@@ -520,11 +576,14 @@ final class MainViewModel: ObservableObject {
     
     @Published var createOrder: CreateOrderResponse?
     
-    private var isCreatingOrder = false
+    @Published private(set) var isCreatingOrder = false
 
     /// Orders a car for the chosen addresses. A second press while the first is on its way does nothing.
     func orderRide(bonus: Double) {
         guard !isCreatingOrder, let pickup = locationHolder.first?.addressLocation else { return }
+        DataHolder.option = chosenOptions.sorted()
+        // The price came after the tariff was chosen.
+        if let chosenTariff { UserDefaults.standard.set(chosenTariff.minCost, forKey: Constants.MIN_COST) }
         createOrder(
             lat: pickup.latitude,
             lon: pickup.longitude,
@@ -567,6 +626,7 @@ final class MainViewModel: ObservableObject {
                         self.createOrder = appetizers
                         DataHolder.orderId = appetizers.id
                         RideMemory().rememberOpen(appetizers.id)
+                        forgetWishes()
                         getOrderDetails(orderId: appetizers.id)
                     }
                 case .failure(let error):
@@ -1045,6 +1105,8 @@ final class MainViewModel: ObservableObject {
     }
 
     func setDefaults(){
+        // The pin comes back for the next pickup only when there is no destination any more.
+        retainFirstElement()
         setStatus(value: 0)
         getOrderDetail = nil
         shownState = 0
@@ -1097,21 +1159,36 @@ final class MainViewModel: ObservableObject {
     }
     
     @Published var locationHolder: [UserSelectedAddress] = []
-    func locationUpdated(_ address: UserSelectedAddress, _ isSetIndex: Bool = false, _ index: Int = 0){
-        if let lastAddress = locationHolder.last {
-            if lastAddress.addressLocation.latitude == address.addressLocation.latitude &&
-                lastAddress.addressLocation.longitude == address.addressLocation.longitude {
+    /// Makes `place` the pickup, the destination or one more stop of the order.
+    func choose(_ place: RecentPlace, as choice: PlaceChoice) {
+        let point = CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude)
+        let address = UserSelectedAddress(addressName: place.name, addressLocation: point)
+        if choice == .pickup {
+            addressTask?.cancel()
+            isNamingPickup = false
+            setPickup(point, name: place.name)
+            guard locationHolder.count > 1 else {
+                selectedLocation = point
+                mapMoves.send(point)
+                serviceTariffRequest()
                 return
             }
-        }
-        if isSetIndex {
-            locationHolder[index] = address
         } else {
-            locationHolder.append(address)
+            // Without a known place of the passenger, the point under the pin is the pickup.
+            if locationHolder.isEmpty { choosePickup(lat: selectedLocation.latitude, lon: selectedLocation.longitude) }
+            if choice == .destination, locationHolder.count > 1 {
+                locationHolder[locationHolder.count - 1] = address
+            } else {
+                locationHolder.append(address)
+            }
         }
-        if status == 1 && locationHolder.count >= 2 {
-            drawPlannedRoute()
-        }
+        setStatus(value: 1)
+    }
+    
+    /// Back from the order form to the map: only the pickup is kept.
+    func leaveOrderForm() {
+        setStatus(value: 0)
+        retainFirstElement()
     }
     
     func retainFirstElement() {
