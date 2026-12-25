@@ -9,7 +9,7 @@ trap 'rm -rf "$OUT"' EXIT
 run() {
     local files=() file
     while IFS= read -r file; do files+=("Geo Go/$2/$file"); done < "Tests/$1/files.txt"
-    swiftc -swift-version 5 -o "$OUT/$1" "${files[@]}" Tests/"$1"/*.swift
+    swiftc -swift-version 5 -D DEBUG -o "$OUT/$1" "${files[@]}" Tests/"$1"/*.swift
     "$OUT/$1"
 }
 

@@ -8,6 +8,20 @@ protocol ProfileStore {
     func clear()
 }
 
+/// What the signup needs to know about a test server. No release build has one.
+@MainActor
+protocol SignupTestMode: AnyObject {
+    /// The only number that may be sent there; nil until the server has given it.
+    var phone: String? { get }
+
+    /// The code that a real server would send by WhatsApp.
+    func code(_ invitation: SignupChallenge.Invitation) -> String?
+
+    func post(
+        _ route: String, _ body: [String: String], _ token: String?, _ method: SignupMethod?, through api: SignupApi
+    ) async throws -> SignupContract.Fields
+}
+
 /// The passenger's signup profile and the way to it: `begin`, then the provider's own page, then `finish`. There is one
 /// attempt at a time: a new one replaces the one before it.
 ///
@@ -28,6 +42,7 @@ final class SignupAccount: ObservableObject {
     @Published private(set) var profile: SignupProfile?
 
     private let api: SignupApi
+    private let testMode: SignupTestMode?
     private let store: ProfileStore
     /// The time of day, for the end of a session, which has to outlive a restart of the phone.
     private let now: () -> Date
@@ -40,8 +55,12 @@ final class SignupAccount: ObservableObject {
     private var whatsAppPhone: String?
     private var whatsAppAgainAt: TimeInterval = 0
 
-    init(api: SignupApi, store: ProfileStore, now: @escaping () -> Date, uptime: @escaping () -> TimeInterval) {
+    init(
+        api: SignupApi, testMode: SignupTestMode? = nil, store: ProfileStore,
+        now: @escaping () -> Date, uptime: @escaping () -> TimeInterval
+    ) {
         self.api = api
+        self.testMode = testMode
         self.store = store
         self.now = now
         self.uptime = uptime
@@ -50,7 +69,7 @@ final class SignupAccount: ObservableObject {
     }
 
     func offer() async throws -> SignupOffer {
-        guard let offer = SignupContract.offer(try await api.post("providers")) else { throw unreadable }
+        guard let offer = SignupContract.offer(try await ask("providers")) else { throw unreadable }
         return offer
     }
 
@@ -64,7 +83,7 @@ final class SignupAccount: ObservableObject {
         attemptsBegun += 1
         let number = attemptsBegun
         let answer = try await quietly {
-            try await self.api.post("start", SignupContract.startBody(method, phone: phone), method: method)
+            try await self.ask("start", SignupContract.startBody(method, phone: phone), method: method)
         }
         guard let challenge = SignupContract.challenge(method, answer) else { throw unreadable }
         if method == .whatsapp {
@@ -98,7 +117,7 @@ final class SignupAccount: ObservableObject {
         let answer: SignupContract.Fields
         do {
             answer = try await quietly {
-                try await self.api.post("finish", SignupContract.finishBody(challenge, proof), method: method)
+                try await self.ask("finish", SignupContract.finishBody(challenge, proof), method: method)
             }
         } catch let failed as SignupFailure {
             throw afterRefusal(challenge, method, failed)
@@ -130,7 +149,7 @@ final class SignupAccount: ObservableObject {
     func check() async throws {
         dropExpired()
         guard let profile else { return }
-        try await withSession(profile) { _ = try await self.api.post("me", token: profile.token) }
+        try await withSession(profile) { _ = try await self.ask("me", token: profile.token) }
     }
 
     /// Ends the session here at once, whatever the server says to it.
@@ -140,7 +159,7 @@ final class SignupAccount: ObservableObject {
         guard let profile else { return }
         keep(nil)
         // Without an answer it ends by itself within minutes.
-        _ = try? await api.post("logout", token: profile.token)
+        _ = try? await ask("logout", token: profile.token)
     }
 
     /// Links the profile with the phone account, after the passenger has clearly agreed and only if the offer allows it.
@@ -150,11 +169,11 @@ final class SignupAccount: ObservableObject {
         dropExpired()
         guard let profile else { throw SignupFailure(problem: .signedOut, code: "SIGNED_OUT") }
         try await withSession(profile) {
-            let answer = try await self.quietly { try await self.api.post("hive/start", token: profile.token) }
+            let answer = try await self.quietly { try await self.ask("hive/start", token: profile.token) }
             guard let challenge = SignupContract.challenge(nil, answer) else { throw self.unreadable }
             let document = try await documentFor(challenge.invitation.nonce)
             _ = try await self.quietly {
-                try await self.api.post(
+                try await self.ask(
                     "hive/confirm", SignupContract.finishBody(challenge, .idToken(document)), token: profile.token
                 )
             }
@@ -187,6 +206,13 @@ final class SignupAccount: ObservableObject {
             if failed.problem == .tooMany { quietUntil = uptime() + Self.quiet }
             throw failed
         }
+    }
+
+    private func ask(
+        _ route: String, _ body: [String: String] = [:], token: String? = nil, method: SignupMethod? = nil
+    ) async throws -> SignupContract.Fields {
+        if let testMode { return try await testMode.post(route, body, token, method, through: api) }
+        return try await api.post(route, body, token: token, method: method)
     }
 
     private func keep(_ profile: SignupProfile?) {

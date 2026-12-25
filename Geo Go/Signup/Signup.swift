@@ -18,19 +18,21 @@ final class Signup {
 
     let account: SignupAccount
     let providers: [SignupProvider]
+    let testMode: SignupTestMode?
 
     /// WhatsApp needs nothing of its own in the app: the passenger types the code.
     var supported: Set<SignupMethod> { Set(providers.map(\.method)).union([.whatsapp]) }
 
-    private init(account: SignupAccount, providers: [SignupProvider]) {
+    private init(account: SignupAccount, providers: [SignupProvider], testMode: SignupTestMode?) {
         self.account = account
         self.providers = providers
+        self.testMode = testMode
     }
 
     /// Has to come before Firebase starts.
     static func prepare() {
 #if DEBUG
-        if address != nil { AppCheckTokens.useDebugTokens() }
+        if address != nil, !isTest { AppCheckTokens.useDebugTokens() }
 #endif
     }
 
@@ -47,7 +49,11 @@ final class Signup {
     private static let settings: NSDictionary? =
         Bundle.main.url(forResource: "Secrets", withExtension: "plist").flatMap { NSDictionary(contentsOf: $0) }
 
-    private static let address = setting("SignupApiBaseUrl").flatMap(SignupAddress.init)
+    private static let address = setting("SignupApiBaseUrl").flatMap { SignupAddress($0, isTest: isTest) }
+
+    private static var isTest: Bool { isOn("SignupTestMode") }
+
+    private static func log(_ line: String) { print("Signup:", line) }
 
     private static func setting(_ name: String) -> String? { SignupContract.text(settings?[name]) }
 
@@ -57,19 +63,31 @@ final class Signup {
     private static func make() -> Signup? {
 #if DEBUG
         guard let address else { return nil }
+        let testMode = !isTest ? nil : TestMode(
+            address: address, send: PrivateSession.shared.send, store: DefaultsTestSessionStore(), now: { .now }, log: log
+        )
         let api = SignupApi(
             address: address,
-            appCheck: AppCheckTokens.token,
+            appCheck: { renewed in
+                if let testMode { return try await testMode.token(renewed: renewed) }
+                return try await AppCheckTokens.token(renewed: renewed)
+            },
             send: PrivateSession.shared.send,
-            log: { print("Signup:", $0) }
+            log: log
         )
         let account = SignupAccount(
             api: api,
+            testMode: testMode,
             store: KeychainProfileStore(),
             now: { .now },
             // Unlike the uptime of the process it goes on while the phone sleeps.
             uptime: { TimeInterval(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW)) / 1_000_000_000 }
         )
+        // Nothing of Firebase or of a real provider is touched then.
+        if let testMode {
+            let made = SignupMethod.allCases.filter { $0 != .whatsapp }.map { TestProvider(method: $0, testMode: testMode) }
+            return Signup(account: account, providers: made, testMode: testMode)
+        }
         let providers: [SignupProvider?] = [
             isOn("SignupGoogle") ? GoogleProvider() : nil,
             isOn("SignupApple") ? AppleProvider() : nil,
@@ -77,7 +95,7 @@ final class Signup {
             TelegramProvider(clientId: setting("SignupTelegramClientId"), returnUrl: setting("SignupTelegramReturnUrl")),
             InstagramProvider(returnUrl: setting("SignupInstagramReturnUrl")),
         ]
-        return Signup(account: account, providers: providers.compactMap { $0 })
+        return Signup(account: account, providers: providers.compactMap { $0 }, testMode: nil)
 #else
         return nil
 #endif

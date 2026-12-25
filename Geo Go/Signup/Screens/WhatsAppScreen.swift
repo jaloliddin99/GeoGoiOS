@@ -45,6 +45,13 @@ struct WhatsAppScreen: View {
                 length: WhatsAppViewModel.codeLength
             )
             .padding(.top, 24)
+            if let code = viewModel.testCode {
+                Text(verbatim: "TEST: \(code)")
+                    .font(.system(size: 14))
+                    .foregroundStyle(Look.textSecondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 12)
+            }
             if let problem = viewModel.problem { problemText(codeProblem(problem)) }
             resend
                 .padding(.top, 20)

@@ -19,14 +19,22 @@ final class WhatsAppViewModel: ObservableObject {
     /// When another code can be asked for.
     @Published private(set) var resendAt = Date.now
     @Published private(set) var isDone = false
+    /// Only from a test server, which sends no message.
+    @Published private(set) var testCode: String?
+
+    /// The number to use instead of the passenger's own; nil but for a test server.
+    static var testPhone: String? { Signup.current?.testMode?.phone }
 
     private let account = Signup.current?.account
     private var challenge: SignupChallenge?
 
     /// Sends a code to `phone`, digits with the country code. A new code ends the one before it.
     func send(_ phone: String) {
+        let phone = Self.testPhone ?? phone
         work { account in
-            self.challenge = try await account.begin(.whatsapp, phone: phone)
+            let challenge = try await account.begin(.whatsapp, phone: phone)
+            self.challenge = challenge
+            self.testCode = Signup.current?.testMode?.code(challenge.invitation)
             self.code = ""
             self.sentTo = phone
             self.resendAt = .now + account.whatsAppWait(phone)

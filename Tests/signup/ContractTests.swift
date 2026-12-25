@@ -22,9 +22,9 @@ func contractTests() {
 
     let errors: [(SignupProblem, Int, [String])] = [
         (.badRequest, 400, ["INVALID_REQUEST", "UNKNOWN_PROVIDER", "BODY_TOO_LARGE", "JSON_REQUIRED"]),
-        (.appNotTrusted, 401, ["INVALID_APP"]),
+        (.appNotTrusted, 401, ["INVALID_APP", "TEST_SESSION_REQUIRED"]),
         (.signedOut, 401, ["SESSION_REQUIRED"]),
-        (.startAgain, 409, ["CHALLENGE_INVALID", "PROOF_REPLAY", "ALREADY_USED"]),
+        (.startAgain, 409, ["CHALLENGE_INVALID", "PROOF_REPLAY", "ALREADY_USED", "TEST_PROOF_REQUIRED"]),
         (.wrongCode, 401, ["INVALID_PROOF"]),
         (.notAllowed, 403, ["APP_NOT_ALLOWED", "PROXY_REQUIRED", "FORBIDDEN"]),
         (.linkConflict, 409, ["LINK_CONFLICT"]),
@@ -54,6 +54,13 @@ func contractTests() {
         "", "http://signup.example", "https://uz.geogo.io", "https://R6.geogo.io:443/x", "https://uz.geogo.io.",
         "https://a:b@signup.example", "https://signup.example?x=1",
     ] { check("address \(bad)", SignupAddress(bad) == nil, true) }
+    // The test server lives on a live host, so that is allowed for the test mode alone.
+    check(
+        "test address", SignupAddress("https://uz.geogo.io/v1/client/signup/", isTest: true)?.url("start")?.absoluteString,
+        "https://uz.geogo.io/v1/client/signup/start"
+    )
+    check("other live host", SignupAddress("https://r6.geogo.io", isTest: true) == nil, true)
+    check("test without https", SignupAddress("http://uz.geogo.io", isTest: true) == nil, true)
 
     check("profile without a token", SignupContract.profile(.google, json(#"{"profileId":"p","expiresIn":900}"#), now: .now), nil)
     check("challenge without a secret", SignupContract.challenge(.google, json(#"{"challengeId":"i"}"#)) == nil, true)

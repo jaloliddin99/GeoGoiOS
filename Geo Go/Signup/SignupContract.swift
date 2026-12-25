@@ -50,20 +50,21 @@ struct SignupOffer: Equatable {
 final class SignupChallenge: CustomStringConvertible, CustomReflectable {
     /// The part a provider may see.
     struct Invitation {
+        let attempt: String
         let nonce: String
         let authorizeUrl: String?
     }
 
     /// Nil for the link with the phone account.
     let method: SignupMethod?
-    let id: String
     let secret: String
     let invitation: Invitation
     let lifetime: TimeInterval
 
-    init(method: SignupMethod?, id: String, secret: String, invitation: Invitation, lifetime: TimeInterval) {
+    var id: String { invitation.attempt }
+
+    init(method: SignupMethod?, secret: String, invitation: Invitation, lifetime: TimeInterval) {
         self.method = method
-        self.id = id
         self.secret = secret
         self.invitation = invitation
         self.lifetime = lifetime
@@ -98,20 +99,23 @@ struct SignupProfile: Codable, Equatable, CustomStringConvertible, CustomReflect
 
 /// The addresses of the signup server.
 struct SignupAddress {
-    /// The live servers do not have these routes and must not be asked for them.
-    private static let live: Set<String> = ["uz.geogo.io", "r6.geogo.io"]
+    /// Servers with real passengers. The backend's test server is a closed corner of the first.
+    private static let testHost = "uz.geogo.io"
+    private static let live: Set<String> = [testHost, "r6.geogo.io"]
 
     private let base: String
 
-    /// Nil means that this build has no signup. Only https is accepted.
-    init?(_ address: String) {
+    /// Nil means that this build has no signup. Only https is accepted, and a live server only for the test mode, which
+    /// sends nothing real.
+    init?(_ address: String, isTest: Bool = false) {
         var text = address.trimmingCharacters(in: .whitespacesAndNewlines)
         while text.hasSuffix("/") { text.removeLast() }
+        if text.hasSuffix("/v1/client/signup") { text.removeLast("/v1/client/signup".count) }
         guard let url = URLComponents(string: text), url.scheme?.lowercased() == "https",
               var host = url.host?.lowercased(), url.user == nil, url.password == nil,
               url.query == nil, url.fragment == nil else { return nil }
         if host.hasSuffix(".") { host.removeLast() }
-        guard !host.isEmpty, !Self.live.contains(host) else { return nil }
+        guard !host.isEmpty, !Self.live.contains(host) || (isTest && host == Self.testHost) else { return nil }
         base = text
     }
 
@@ -151,10 +155,9 @@ enum SignupContract {
         guard let id = text(answer["challengeId"]), let secret = text(answer["challengeSecret"]) else { return nil }
         return SignupChallenge(
             method: method,
-            id: id,
             secret: secret,
             // A WhatsApp code needs no nonce, so its absence matters only to who uses it.
-            invitation: .init(nonce: text(answer["nonce"]) ?? "", authorizeUrl: text(answer["authorizeUrl"])),
+            invitation: .init(attempt: id, nonce: text(answer["nonce"]) ?? "", authorizeUrl: text(answer["authorizeUrl"])),
             lifetime: seconds(answer["expiresIn"]) ?? 180
         )
     }
@@ -181,10 +184,10 @@ enum SignupContract {
     static func refusal(http: Int, _ answer: Fields?) -> SignupFailure {
         let name = text(answer?["error"]).flatMap { isErrorName($0) ? $0 : nil }
         let problem: SignupProblem = switch name {
-        case "INVALID_REQUEST", "UNKNOWN_PROVIDER", "BODY_TOO_LARGE", "JSON_REQUIRED": .badRequest
-        case "INVALID_APP": .appNotTrusted
+        case "INVALID_REQUEST", "UNKNOWN_PROVIDER", "BODY_TOO_LARGE", "JSON_REQUIRED", "USE_TEST_NUMBER_ONLY": .badRequest
+        case "INVALID_APP", "TEST_SESSION_REQUIRED": .appNotTrusted
         case "SESSION_REQUIRED": .signedOut
-        case "CHALLENGE_INVALID", "PROOF_REPLAY", "ALREADY_USED": .startAgain
+        case "CHALLENGE_INVALID", "PROOF_REPLAY", "ALREADY_USED", "TEST_PROOF_REQUIRED": .startAgain
         case "INVALID_PROOF": .wrongCode
         case "APP_NOT_ALLOWED", "PROXY_REQUIRED", "FORBIDDEN": .notAllowed
         case "LINK_CONFLICT": .linkConflict

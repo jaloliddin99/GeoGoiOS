@@ -23,6 +23,7 @@ func errorName(_ action: () async throws -> Void) async -> String? {
 contractTests()
 await accountTests()
 await providerTests()
+await testModeTests()
 
 print("\(passed) passed, \(failed) failed")
 exit(failed == 0 ? 0 : 1)

@@ -3,3 +3,4 @@ SignupApi.swift
 SignupAccount.swift
 Providers/ReturnAddress.swift
 Providers/TelegramRequests.swift
+Providers/TestMode.swift

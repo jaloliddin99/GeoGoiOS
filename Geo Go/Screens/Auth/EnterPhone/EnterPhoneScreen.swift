@@ -54,7 +54,7 @@ struct EnterPhoneScreen: View {
         .navigationDestination(item: $viewModel.postData) { user in
             EnterCodeScreen(userId: user.id, phoneNumber: phone)
         }
-        .navigationDestination(isPresented: $isWhatsAppOpen) { WhatsAppScreen(digits: digits) }
+        .navigationDestination(isPresented: $isWhatsAppOpen) { WhatsAppScreen(digits: WhatsAppViewModel.testPhone ?? digits) }
         .onChange(of: signup.methods) { _, methods in
             // The keyboard, which opens with the page, would hide them. Someone already typing keeps it.
             guard !methods.isEmpty, digits == Self.countryCode else { return }

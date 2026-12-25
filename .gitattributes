@@ -1,2 +1,3 @@
 *.sh text eol=lf
 Tests/ride/files.txt text eol=lf
+Tests/signup/files.txt text eol=lf
