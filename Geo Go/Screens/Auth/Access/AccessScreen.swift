@@ -5,94 +5,56 @@
 //  Created by Jaloliddin Abdullaev on 21/06/24.
 //
 
-import SwiftUI
 import CoreLocation
-import UserNotifications
+import SwiftUI
 
-
+/// Asks for the passenger's place, which decides which region's server the app uses.
 struct AccessScreen: View {
-    @StateObject var locationManager = LocationManager()
-    @StateObject var viewModel = AccessViewModel()
+    @StateObject private var locationManager = LocationManager()
+    @StateObject private var viewModel = AccessViewModel()
+    @Environment(\.openURL) private var openURL
 
-    let txtGivePermission: LocalizedStringKey = "txt_give_permission"
-    let navigationService: LocalizedStringKey = "txt_using_navigation_service"
-    let gps: LocalizedStringKey = "gps"
-    
     var body: some View {
         NavigationStack {
-            ZStack{
-                VStack {
-                    PermissionView(
-                        imageName: "gps_map",
-                        title: gps,
-                        description: navigationService)
-
-                    Button{
+            AuthPage(step: nil) {
+                Image("gps_map")
+                    .resizable()
+                    .scaledToFit()
+                    .scaleEffect(1.5)
+                    .frame(width: 200, height: 200)
+                    .background(Look.brandSoft)
+                    .clipShape(.circle)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 20)
+                    .accessibilityHidden(true)
+            } content: {
+                AuthHeading(
+                    title: "gps_access".localize(),
+                    text: "txt_using_navigation_service".localize(),
+                    isCentered: true
+                )
+            } bottom: {
+                PrimaryButton(title: "continue".localize(), isLoading: viewModel.isLoading) {
+                    // Once refused, iOS does not ask again: only its settings can change it.
+                    if locationManager.isRefused, let settings = URL(string: UIApplication.openSettingsURLString) {
+                        openURL(settings)
+                    } else {
                         locationManager.requestLocation()
-                    }label: {
-                        GGButton(title: "allow")
                     }
                 }
-                
-                if viewModel.isLoading {
-                    LoadingView()
-                }
             }
-            .padding()
             .onReceive(locationManager.$location) { location in
-                guard let location = location else { return }
-                let coor = location.coordinate
-                viewModel.getAppetizer(lat: coor.latitude, lon: coor.longitude)
-            
+                guard let coordinate = location?.coordinate else { return }
+                viewModel.getAppetizer(lat: coordinate.latitude, lon: coordinate.longitude)
             }
-            .alert(item: $viewModel.alertItem){ alertItem in
-                Alert(title: alertItem.title,
-                      message: alertItem.message,
-                      dismissButton: alertItem.dismissButton
-                )
+            .alert(item: $viewModel.alertItem) { alertItem in
+                Alert(title: alertItem.title, message: alertItem.message, dismissButton: alertItem.dismissButton)
             }
-            .navigationDestination(item: $viewModel.postData) { postData in
+            .navigationDestination(item: $viewModel.postData) { _ in
                 AddNameScreen()
             }
         }
+        .tint(.white)
         .navigationBarBackButtonHidden(true)
-        
-        
-    }
-    
-}
-
-
-
-struct PermissionView: View {
-    let imageName: String
-    let title: LocalizedStringKey
-    let description: LocalizedStringKey
-    
-    var body: some View {
-        VStack(spacing: 12){
-            Spacer()
-            Image(imageName)
-                .renderingMode(.original)
-                .resizable()
-                .aspectRatio(contentMode: .fit)
-                .frame(width: 250, height: 250)
-            
-            Spacer()
-            Text(title)
-                .font(.title2)
-                .fontWeight(.semibold)
-            
-            Text(description)
-                .font(.system(size: 20))
-                .fontWeight(.regular)
-                .padding(.horizontal, 16)
-        }
-        .padding(.vertical, 56)
     }
 }
-
-//
-//#Preview {
-//    AccessScreen()
-//}

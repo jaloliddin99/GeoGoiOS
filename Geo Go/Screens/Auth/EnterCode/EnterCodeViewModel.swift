@@ -7,69 +7,69 @@
 
 import Foundation
 
-final class EnterCodeViewModel: ObservableObject{
-    
-    @Published var response: ConfirmMessageResponse?
-    @Published var isLoading = false
+final class EnterCodeViewModel: ObservableObject {
+    @Published private(set) var isLoading = false
+    /// True from a refused code until it is changed.
+    @Published var isWrong = false
+    @Published private(set) var wrongAttempts = 0
     @Published var alertItem: AlertItem?
-    
-    func getAppetizer(id: String, code: String, phone: String) {
-        isLoading = true
-        
+
+    /// The same server that sent the SMS.
+    private var registration: String {
+        (UserDefaults.standard.string(forKey: Constants.clientApi) ?? "") + "/client/mobile/1.0/registration"
+    }
+
+    private var headers: [String: String] {
+        ["Accept-Language": DataHolder.lang, "Hive-Profile": Constants.HIVE_PROFILE]
+    }
+
+    func confirm(id: String, code: String, phone: String) {
         if code == Constants.DEFAULT_CODE && phone == Constants.DEFAULT_PHONE_NUMBER {
-            
-            UserDefaults.standard.set(Constants.DEFAULT_ID, forKey: Constants.userLoginId)
-            UserDefaults.standard.set(Constants.DEFAULT_KEY, forKey: Constants.userLoginKey)
-            MainViewModel.shared.signedIn()
-            UserDefaults.standard.set(true, forKey: Constants.isUserLoggedIn)
-            
-            self.response = ConfirmMessageResponse(
-                id: Int64(Constants.DEFAULT_ID),
-                key: Constants.DEFAULT_KEY
-            )
+            signIn(ConfirmMessageResponse(id: Int64(Constants.DEFAULT_ID), key: Constants.DEFAULT_KEY))
             return
         }
+        isLoading = true
         NetworkService.shared.sendRequest(
-            url: (UserDefaults.standard.string(forKey: Constants.baseUrl) ?? "")+"/api/client/mobile/1.0/registration/confirm",
+            url: registration + "/confirm",
             params: ["id": id, "code": code],
-            method: "GET",
-            headers: ["Accept-Language": "uz",
-                      "Hive-Profile": Constants.HIVE_PROFILE
-                     ],
-            isPrintable: true,
-            completed: handleAppetizersResponse as (Result<ConfirmMessageResponse, APError>) -> Void)
-    }
-    
-    private func handleAppetizersResponse<T: Decodable>(_ result: Result<T, APError>) {
-        DispatchQueue.main.async { [self] in
-            self.isLoading = false
-            
-            switch result {
-            case .success(let response):
-                if let confirmResponse = response as? ConfirmMessageResponse {
-                    self.response = confirmResponse
-                    
-                    UserDefaults.standard.set(confirmResponse.id, forKey: Constants.userLoginId)
-                    UserDefaults.standard.set(confirmResponse.key, forKey: Constants.userLoginKey)
-                    MainViewModel.shared.signedIn()
-                    UserDefaults.standard.set(true, forKey: Constants.isUserLoggedIn)
-                }
-                
-                
-            case .failure(let error):
-                switch error {
-                case .invalidURL:
-                    alertItem = AlertContext.invalidURL
-                case .invalidResponse:
-                    alertItem = AlertContext.invalidResponse
-                case .invalidData:
-                    alertItem = AlertContext.invalidData
-                case .unableToComplete:
-                    alertItem = AlertContext.unableToComplete
+            headers: headers,
+            isPrintable: true
+        ) { [weak self] (result: Result<ConfirmMessageResponse, APError>) in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.isLoading = false
+                switch result {
+                case .success(let login):
+                    self.signIn(login)
+                case .failure(.invalidResponse):
+                    self.isWrong = true
+                    self.wrongAttempts += 1
+                case .failure(let error):
+                    self.alertItem = AlertContext.item(for: error)
                 }
             }
         }
     }
-    
-    
+
+    /// Asks for another SMS. The server answers without content, so only a missing or refused answer counts as a failure.
+    func resend(id: String) {
+        struct Ignored: Decodable {}
+        NetworkService.shared.sendRequest(
+            url: registration + "/resubmit",
+            params: ["id": id, "confirmationType": Constants.CONFIRMATION_TYPE],
+            headers: headers,
+            isPrintable: true
+        ) { [weak self] (result: Result<Ignored, APError>) in
+            DispatchQueue.main.async {
+                if case .failure(let error) = result, error != .invalidData { self?.alertItem = AlertContext.item(for: error) }
+            }
+        }
+    }
+
+    private func signIn(_ login: ConfirmMessageResponse) {
+        UserDefaults.standard.set(login.id, forKey: Constants.userLoginId)
+        UserDefaults.standard.set(login.key, forKey: Constants.userLoginKey)
+        MainViewModel.shared.signedIn()
+        UserDefaults.standard.set(true, forKey: Constants.isUserLoggedIn)
+    }
 }

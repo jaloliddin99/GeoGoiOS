@@ -8,54 +8,39 @@
 import SwiftUI
 
 struct AddNameScreen: View {
-    
+    @State private var username = ""
+    @State private var showPhone = false
+    @FocusState private var isFocused: Bool
 
-    @State private var username: String = ""
-    
-    
-    var isButtonDisabled: Bool {
-        return username.count < 3
-    }
-    
+    private var name: String { username.trimmingCharacters(in: .whitespacesAndNewlines) }
+
     var body: some View {
-        NavigationStack {
-            VStack {
-                Spacer()
-                VStack(alignment: .leading) {
-                    Text("what_is_your_name")
-                        .font(.system(size: 20))
-                        .fontWeight(.regular)
-                    
-                    TextField("enter_your_name", text: $username)
-                        .padding()
-                        .background(Color(.secondarySystemBackground))
-                        .cornerRadius(9)
-                        .autocapitalization(.none)
-                        .disableAutocorrection(true)
-                }
-                Spacer()
-                
-                NavigationLink(destination: EnterPhoneScreen(username: username)) {
-                    
-                    Text("save".localize())
-                        .font(.system(size: 16))
-                        .fontWeight(.semibold)
-                        .frame(maxWidth: .infinity, maxHeight: 50)
-                        .foregroundColor(.white)
-                        .background(isButtonDisabled ? Color.gray.opacity(0.7) : .main)            .cornerRadius(10)
-                }
-                .disabled(isButtonDisabled)
+        AuthPage(step: 0) {
+            AuthHeading(title: "what_is_your_name".localize())
+            AuthFieldFrame(icon: "person.fill", isFocused: isFocused) {
+                TextField("", text: $username, prompt: Text("enter_your_name".localize()).foregroundStyle(Look.textDisabled))
+                    .font(.system(size: 17))
+                    .foregroundStyle(Look.textPrimary)
+                    .tint(Look.brand)
+                    .textContentType(.givenName)
+                    .textInputAutocapitalization(.words)
+                    .autocorrectionDisabled()
+                    .submitLabel(.next)
+                    .focused($isFocused)
+                    .onSubmit { showPhone = !name.isEmpty }
             }
-            .navigationBarTitleDisplayMode(.inline)
-            .padding()
+            .contentShape(.rect)
+            .onTapGesture { isFocused = true }
+            .padding(.top, 24)
+        } bottom: {
+            PrimaryButton(title: "continue".localize()) { showPhone = true }
+                .disabled(name.isEmpty)
         }
+        .onAppear { isFocused = true }
+        .navigationDestination(isPresented: $showPhone) { EnterPhoneScreen(username: name) }
     }
 }
 
-
-
-struct AddNameScreen_Previews: PreviewProvider {
-    static var previews: some View {
-        AddNameScreen()
-    }
+#Preview {
+    NavigationStack { AddNameScreen() }
 }

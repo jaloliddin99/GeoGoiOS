@@ -9,7 +9,7 @@ import Foundation
 
 
 
-struct RegisterUserResponse: Codable{
+struct RegisterUserResponse: Codable, Hashable {
     let id: Int
 }
 struct RegistrationRequest: Codable{

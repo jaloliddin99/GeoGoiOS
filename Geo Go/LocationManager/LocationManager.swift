@@ -54,6 +54,11 @@ final class LocationManager: NSObject, ObservableObject, CLLocationManagerDelega
         locationManager.desiredAccuracy = kCLLocationAccuracyBest
     }
     
+    /// The passenger has said no, or the phone does not allow it.
+    var isRefused: Bool {
+        Self.fixedPlace == nil && [.denied, .restricted].contains(locationManager.authorizationStatus)
+    }
+
     func requestLocation() {
         if let place = Self.fixedPlace {
             use(place)

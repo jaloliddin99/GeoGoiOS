@@ -400,6 +400,7 @@
 		25BBD0102DC4CAE5002EACC2 /* MapboxItems */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = MapboxItems; sourceTree = "<group>"; };
 		25EAD5ED2DB8023000CE91F2 /* RideTrackingShared */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (25EAD5F62DB8023000CE91F2 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = RideTrackingShared; sourceTree = "<group>"; };
 		25F0A1012F0000000000A001 /* Ride */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Ride; sourceTree = "<group>"; };
+		25F0A1012F0000000000A002 /* Design */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Design; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -539,6 +540,7 @@
 				256877902C25C3500041E16A /* Resources */,
 				2568778A2C25C2350041E16A /* LocationManager */,
 				25F0A1012F0000000000A001 /* Ride */,
+				25F0A1012F0000000000A002 /* Design */,
 				256877802C25BEBC0041E16A /* Screens */,
 				2568777F2C25BEA40041E16A /* Views */,
 				256877712C258B190041E16A /* Geo_GoApp.swift */,
@@ -1030,6 +1032,7 @@
 				25B90DF02DBC289B00D73EFE /* Manager */,
 				25BBD0102DC4CAE5002EACC2 /* MapboxItems */,
 				25F0A1012F0000000000A001 /* Ride */,
+				25F0A1012F0000000000A002 /* Design */,
 			);
 			name = "Geo Go";
 			packageProductDependencies = (

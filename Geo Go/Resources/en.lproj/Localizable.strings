@@ -8,30 +8,23 @@
 
 "txt_give_permission" = "We kindly ask you to grant these two permission, which are listed below, for the app functioning";
 "txt_using_navigation_service" = "GeoGo is requesting access to your location and GPS data";
-"gps" = "GPS";
 "notifications" = "Notification";
 "app_must_work" = "Important for app to function";
 "next" = "Next";
-"allow" = "Allow";
 
 "what_is_your_name" = "What is your name?";
 "enter_your_name" = "Enter your name";
 "save" = "Save";
 
-"terms_prefix" = "I accept the terms of the ";
-"user_agreement" = "User Agreement";
-"terms_and" = " and consent to the processing of my personal data on the terms of the ";
-"privacy_policy" = "Privacy Policy";
 
 
-"get_code" = "Get Code";
-"enter_your_phone" = "Enter your phone";
-"we_send_code" = "We will send it a verification code";
+"get_code" = "Get the code";
+"enter_your_phone" = "Enter your phone number";
+"we_send_code" = "We will send you a verification code";
 
 "enter_phone" = "Enter Phone";
 
 "enter_sms_code" = "Enter SMS code";
-"enter_sms_code_desc" = "Enter SMS code that we send to your %@ phone number";
 "send" = "Send";
 
 "txt_where_to_go" = "Where are we going?";
@@ -228,3 +221,12 @@
 "ride_route_not_changed" = "The route could not be changed. Please try again";
 "ride_route_later" = "You can change the route once the ride has started";
 "chat_not_connected" = "The chat is still connecting. Please try again.";
+"gps_access" = "Access to GPS";
+"agreement_sentence" = "I accept the terms of the [User Agreement](terms) and consent to the processing of my personal data on the terms of the [Privacy Policy](privacy)";
+"sms_code_sent" = "We sent an SMS with a code to %@";
+"wrong_code" = "Wrong code. Please try again";
+"code_not_arrived" = "The code didn't arrive?";
+"resend_code" = "Send the code again";
+"cancel_sms" = "Are you sure you want to go back? You will need a new code.";
+"yes" = "Yes";
+"no" = "No";

@@ -8,20 +8,14 @@
 
 "txt_give_permission" = "Qosımsha islewi ushın tómende keltirilgen eki ruxsattı beriwińizdi ótinish etemiz";
 "txt_using_navigation_service" = "GeoGo siziń jaylasıwıńız hám GPS maǵlıwmatlarıńızǵa ruxsat sorap atır";
-"gps" = "GPS";
 "notifications" = "Xabarnomalar";
 "app_must_work" = "Ilova ishlashi uchun zarur";
 "next" = "Keyingi";
-"allow" = "Ruxshat Berish";
 
 "what_is_your_name" = "Ismingiz nima?";
 "enter_your_name" = "Ismingizni kiriting";
 "save" = "Saqlash";
 
-"terms_prefix" = "Men paydalanw shartların qabıl etem ";
-"user_agreement" = "Paydalanwshı Kelisimi";
-"terms_and" = " jäne öz jekje ma'lımetlerimdi qayta işlewge kelisem şartlar boyınsha ";
-"privacy_policy" = "Qupiya Säyasatı";
 
 "get_code" = "Kod aluǵ";
 "enter_your_phone" = "Telefón nomerińizdi kiritiń";
@@ -166,7 +160,6 @@
 
 
 "enter_sms_code" = "SMS kodini kiriting";
-"enter_sms_code_desc" = "%@ telefon raqamingizga yuboriladigan SMS kodini kiriting";
 
 "payment_via_card" = "Karta orqali to'lov:";
 "payment_via_cash" = "Naqd pul to'lov:";
@@ -220,3 +213,12 @@
 "ride_route_not_changed" = "Baǵdardı ózgertip bolmadı. Qayta urınıp kóriń";
 "ride_route_later" = "Baǵdardı sapar baslanǵannan keyin ózgertiwge boladı";
 "chat_not_connected" = "Chat ele qosılmaqta. Qaytadan urınıp kóriń.";
+"gps_access" = "GPSti qosıwǵa ruxsat beriw";
+"agreement_sentence" = "Men [Paydalanıwshı shártnaması](terms) shártlerin qabıl etemen hám jeke maǵlıwmatlarımdı [jasırınlıq siyasatı](privacy) tiykarında qayta islewge razılıq beremen";
+"sms_code_sent" = "%@ nomerine SMS arqalı kod jiberildi";
+"wrong_code" = "Kod qáte. Qayta urınıp kóriń";
+"code_not_arrived" = "Kod kelmedi me?";
+"resend_code" = "Kodtı qaytadan jiberiw";
+"cancel_sms" = "Artqa qaytasız ba? Jańa kod kerek boladı.";
+"yes" = "Awa";
+"no" = "Yaq";
