@@ -218,3 +218,5 @@
 "cancel_reason_plans_changed" = "Планы изменились";
 "cancel_reason_wrong_address" = "Указан неверный адрес";
 "cancel_reason_other" = "Другая причина";
+"on_the_way" = "Я выхожу";
+"driver_knows_coming" = "Водитель знает, что вы выходите";

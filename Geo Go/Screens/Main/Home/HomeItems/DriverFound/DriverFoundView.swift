@@ -53,6 +53,8 @@ struct DriverFoundView: View {
                 carDetailsView(regNum: car.regNum, carName: carName)
             }
             
+            if viewModel.coming != .hidden { comingButton }
+            
             Divider()
             driverInteractionButtons
         }
@@ -65,6 +67,20 @@ struct DriverFoundView: View {
     }
     
     
+    
+    /// Tells the waiting driver that the passenger is on the way out.
+    private var comingButton: some View {
+        Button(action: viewModel.sayComing) {
+            if viewModel.coming == .sending {
+                ProgressView()
+                    .frame(maxWidth: .infinity, minHeight: 50)
+            } else {
+                GGButton(title: viewModel.coming == .sent ? "driver_knows_coming" : "on_the_way", isDisabled: viewModel.coming == .sent)
+                    .frame(height: 50)
+            }
+        }
+        .disabled(viewModel.coming != .ready)
+    }
     
     private func carDetailsView(regNum: String, carName: String) -> some View {
         VStack(spacing: 0) {

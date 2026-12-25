@@ -215,3 +215,5 @@
 "cancel_reason_plans_changed" = "Jobalarım ózgerdi";
 "cancel_reason_wrong_address" = "Mánzil nadurıs kórsetilgen";
 "cancel_reason_other" = "Basqa sebep";
+"on_the_way" = "Joldaman, shıǵıp atırman";
+"driver_knows_coming" = "Aydawshı shıǵıp atırǵanıńızdı biledi";

@@ -14,6 +14,7 @@ await addressTests()
 trackingTests()
 driverTests()
 await endOfRideTests()
+await rideActionTests()
 
 print("\(passed) passed, \(failed) failed")
 exit(failed == 0 ? 0 : 1)

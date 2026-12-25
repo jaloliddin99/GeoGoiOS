@@ -223,3 +223,5 @@
 "cancel_reason_plans_changed" = "My plans changed";
 "cancel_reason_wrong_address" = "The address is wrong";
 "cancel_reason_other" = "Another reason";
+"on_the_way" = "I'm coming";
+"driver_knows_coming" = "The driver knows you are coming";

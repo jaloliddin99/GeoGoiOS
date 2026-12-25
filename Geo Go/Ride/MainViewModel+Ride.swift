@@ -1,3 +1,4 @@
+import CoreLocation
 import SwiftUI
 
 /// A ride the passenger is asked about once it is over.
@@ -24,6 +25,32 @@ extension MainViewModel {
         let answer = await NetworkService.shared.answer("GET", request.url, headers: signedHeaders(request))
         let order = answer.isSuccess ? try? JSONDecoder().decode(OrderInfo.self, from: answer.data) : nil
         return (order, answer.status)
+    }
+
+    // MARK: - Before the ride
+
+    /// Tells the waiting driver that the passenger is coming out.
+    func sayComing() {
+        let orderId = DataHolder.orderId
+        guard coming == .ready, let request = generateResponse?.generateHmacDataForOrderId(id: "coming", orderId: orderId) else { return }
+        coming = .sending
+        Task { @MainActor [weak self] in
+            guard let headers = self?.signedHeaders(request) else { return }
+            let answer = await NetworkService.shared.answer("GET", request.url, headers: headers)
+            guard let self else { return }
+            // The ride may have started meanwhile, and then there is no button any more.
+            if self.coming == .sending, orderId == DataHolder.orderId { self.coming = answer.isSuccess ? .sent : .ready }
+            if !answer.isSuccess { self.alertItem = AlertContext.unableToComplete }
+        }
+    }
+
+    /// False when the server takes no more positions of this order.
+    func sendPosition(_ place: CLLocationCoordinate2D, orderId: Int64) async -> Bool {
+        guard let request = generateResponse?.generateHmacDataForOrderId(id: "position", orderId: orderId) else { return false }
+        var headers = signedHeaders(request)
+        headers["X-Hive-GPS-Position"] = "\(place.latitude) \(place.longitude)"
+        let answer = await NetworkService.shared.answer("PUT", request.url, headers: headers)
+        return PositionSending.goesOn(after: answer.status)
     }
 
     // MARK: - Cancelling

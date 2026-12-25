@@ -93,7 +93,7 @@ final class MainViewModel: ObservableObject {
     /// Forgets the passenger: what is saved, and what this object still holds.
     func signOut() {
         generateResponse = nil
-        updateLocationSharing(false)
+        stopSharing()
         setDefaults()
         tracking.stop()
         DataHolder.orderId = 0
@@ -652,6 +652,7 @@ final class MainViewModel: ObservableObject {
 
     private func orderLoaded(_ order: OrderInfo, id: Int64, showStatus: Bool) {
         getOrderDetail = order
+        coming = coming.after(state: order.state, isComing: order.isComing)
         loadDriverPhoto(order)
         if let car = order.assignee?.car {
             carNumber = car.regNum
@@ -718,6 +719,8 @@ final class MainViewModel: ObservableObject {
     /// The order that has just ended. Its last message may come more than once.
     private var endedOrder: Int64?
 
+    @Published var coming: Coming = .hidden
+
     /// The state of the order, as the server counts them, that is on screen.
     private var shownState = 0
 
@@ -759,8 +762,7 @@ final class MainViewModel: ObservableObject {
     @Published var sDriverLists: [SDriverData] = []
     @Published var isLocationSharingEnabled = false
     private var locationManager = LocationManager()
-    private var locationTimer: Timer?
-    private var timerIntervalSeconds: Double = 5
+    private lazy var sharing = PositionSharing()
     
      var initialDriverLocation: CLLocationCoordinate2D?
      var clientLocation: CLLocationCoordinate2D?
@@ -807,37 +809,26 @@ final class MainViewModel: ObservableObject {
         }
     }
     
+    /// Shows the driver where the passenger is, until the ride starts.
     func updateLocationSharing(_ isEnabled: Bool) {
-        isLocationSharingEnabled = isEnabled
-        if isEnabled {
-            requestUserLocation()
-            startLocationTimer()
-        } else {
-            stopLocationTimer()
+        guard isEnabled, status == 3 || status == 4 else {
+            stopSharing()
+            return
+        }
+        let orderId = DataHolder.orderId
+        isLocationSharingEnabled = true
+        sharing.start { [weak self] place in
+            await self?.sendPosition(place, orderId: orderId) ?? false
+        } ended: { [weak self] in
+            self?.stopSharing()
         }
     }
-    
-    private func startLocationTimer() {
-        stopLocationTimer()
-        locationTimer = Timer.scheduledTimer(withTimeInterval: timerIntervalSeconds, repeats: true) { _ in
-            self.sendLocationToSocket()
-        }
-    }
-    
-    private func stopLocationTimer() {
-        locationTimer?.invalidate()
-        locationTimer = nil
-    }
-    
-    func sendLocationToSocket() {
-        guard isLocationSharingEnabled,
-              let coordinate = locationManager.location?.coordinate else { return }
-        
-        let data: [String: Any] = [
-            "orderId": DataHolder.orderId,
-            "departureLocation": [coordinate.latitude, coordinate.longitude]
-        ]
-        socket.emit("listen-order", data)
+
+    private func stopSharing() {
+        sharing.stop()
+        isLocationSharingEnabled = false
+        // The app was kept running only for this.
+        if UIApplication.shared.applicationState == .background { tracking.pause() }
     }
     
     func connect() {
@@ -851,7 +842,6 @@ final class MainViewModel: ObservableObject {
     
     deinit {
         disconnect()
-        stopLocationTimer()
         NotificationCenter.default.removeObserver(self)
     }
     
@@ -1013,6 +1003,8 @@ final class MainViewModel: ObservableObject {
     
     private func handleUIByOrderStatus(_ orderStatus: Int) {
         shownState = orderStatus
+        coming = coming.after(state: orderStatus, isComing: nil)
+        if !(2...3).contains(orderStatus) { stopSharing() }
         forgetDriveRoute()
         switch orderStatus {
             case 1:
@@ -1041,6 +1033,7 @@ final class MainViewModel: ObservableObject {
     
     func orderEnded() {
         endedOrder = DataHolder.orderId
+        stopSharing()
         tracking.stop()
         setDefaults()
     }
@@ -1049,6 +1042,7 @@ final class MainViewModel: ObservableObject {
         setStatus(value: 0)
         getOrderDetail = nil
         shownState = 0
+        coming = .hidden
         driverPosition = nil
         forgetDriveRoute()
         sOrderInfo = nil

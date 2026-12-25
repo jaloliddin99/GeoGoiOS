@@ -221,3 +221,5 @@
 "cancel_reason_plans_changed" = "Rejalarim o'zgardi";
 "cancel_reason_wrong_address" = "Manzil noto'g'ri ko'rsatilgan";
 "cancel_reason_other" = "Boshqa sabab";
+"on_the_way" = "Yo'ldaman, chiqayapman";
+"driver_knows_coming" = "Haydovchi chiqayotganingizni biladi";

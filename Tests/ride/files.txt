@@ -6,3 +6,5 @@ TariffName.swift
 DriverPhoto.swift
 RideBill.swift
 RideRatings.swift
+Coming.swift
+PositionSending.swift

@@ -42,11 +42,14 @@ struct PaymentView: View {
                 .padding(.trailing, 16)
                 .padding(.leading, 56)
             
-            locationToggleSection
-            
-            Divider()
-                .padding(.trailing, 16)
-                .padding(.leading, 56)
+            // Once the ride has started, the driver and the passenger are in one car.
+            if viewModel.status == 3 || viewModel.status == 4 {
+                locationToggleSection
+                
+                Divider()
+                    .padding(.trailing, 16)
+                    .padding(.leading, 56)
+            }
             
             cancelOrderSection
         }
@@ -107,16 +110,16 @@ extension PaymentView {
     
     var locationToggleSection: some View {
         HStack {
-            Image("enable_gps".localize())
+            Image("enable_gps")
                 .resizable()
                 .scaledToFit()
                 .frame(width: 30, height: 30)
             
-            Toggle("show_driver_where_i_am".localize(), isOn: $viewModel.isLocationSharingEnabled)
+            Toggle("show_driver_where_i_am".localize(), isOn: Binding(
+                get: { viewModel.isLocationSharingEnabled },
+                set: { viewModel.updateLocationSharing($0) }
+            ))
                 .toggleStyle(SwitchToggleStyle(tint: .blue))
-                .onChange(of: viewModel.isLocationSharingEnabled) { isEnabled in
-                    viewModel.updateLocationSharing(isEnabled)
-                }
             
         }
         .padding(.horizontal, 16)
