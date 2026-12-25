@@ -6,11 +6,37 @@ Android: `master` at 9bf3d980 (2026-12-24), which is the reference for behaviour
 **How far this was checked:** by reading both code bases and asking the public servers whether they answer. The iOS app
 was not built or run for this. "Done" and "missing" describe the code, not a test on a phone.
 
-## Proposed order
+## State of the work (evening of 2026-12-25)
 
-One feature at a time, one commit each. Work starts once the Mac's changes are on GitHub and pulled.
+All ten steps are written. Steps 1 to 9 are on the branch `android-parity`, one commit each; step 10 is one commit on top
+of it, on the branch `android-parity-calls`, so that the rest can go to GitHub while the repository is public. The Mac's
+chat work (`mac-work`) is merged in. The text below this section is the comparison from before the work and is kept as it
+was.
 
-| # | Feature | Android commits | iOS today |
+**Checked:** debug and release builds on the Mac, unsigned, and tests of the logic (`bash Tests/run.sh`). **Not checked:
+nothing has run on a phone yet**, and no order has been followed with this version.
+
+| # | State | Still open |
+| --- | --- | --- |
+| 1 | Built | Somebody who is logged in already keeps the old server addresses until they log in again |
+| 2 | Built | |
+| 3 | Built | Regions without a tracking server stay on the old, unencrypted socket |
+| 4 | Built | |
+| 5 | Built | |
+| 6 | Built | |
+| 7 | Built | |
+| 8 | Built | A new destination or stop is chosen by searching only; Android can also choose it on the map |
+| 9 | Built, **does not connect yet** | The chat server wants a token signed for the order. See `docs/chat.md` |
+| 10 | Built, off in release builds | Only for a test server, and the driver's call reaches only an open app. See `docs/calls.md` on that branch |
+
+Also carried over: Android c6b32dcb (the route server that answers from abroad), which came after the comparison. The
+push token is still not sent to the server; see "Push notifications" below.
+
+## Order of the work
+
+One feature at a time, one commit each.
+
+| # | Feature | Android commits | iOS before |
 | --- | --- | --- | --- |
 | 1 | Logging in and finding the server | 3e199a00, and iOS's own faults | **Broken** |
 | 2 | Pickup address of the chosen point | 73c45e01 | **Broken** |
