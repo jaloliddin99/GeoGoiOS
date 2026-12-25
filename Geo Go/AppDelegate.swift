@@ -16,6 +16,7 @@ import ActivityKit
 class AppDelegate: NSObject, UIApplicationDelegate, MessagingDelegate, UNUserNotificationCenterDelegate {
     
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        Signup.prepare()
         FirebaseApp.configure()
         FirebaseConfiguration.shared.setLoggerLevel(.min)
         Messaging.messaging().delegate = self

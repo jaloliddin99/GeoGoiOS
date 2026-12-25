@@ -6,6 +6,19 @@
 	<array>
 		<string>com.yourcompany.app.refreshLocation</string>
 	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>google</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.768620250653-hbvofv06e9vh5rpnaa36h9anht3165km</string>
+			</array>
+		</dict>
+	</array>
+	<key>FirebaseAppCheckTokenAutoRefreshEnabled</key>
+	<false/>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>

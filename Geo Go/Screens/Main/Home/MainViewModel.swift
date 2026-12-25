@@ -102,6 +102,7 @@ final class MainViewModel: ObservableObject {
 
     /// Forgets the passenger: what is saved, and what this object still holds.
     func signOut() {
+        Task { @MainActor in await Signup.current?.account.logout() }
         generateResponse = nil
         stopSharing()
         OrderChat.shared.disconnect()

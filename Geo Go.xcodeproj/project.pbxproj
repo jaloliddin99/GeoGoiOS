@@ -70,6 +70,9 @@
 		257F40202D13797100BB2373 /* FirebaseAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = 257F401F2D13797100BB2373 /* FirebaseAnalytics */; };
 		257F40222D13797100BB2373 /* FirebaseCrashlytics in Frameworks */ = {isa = PBXBuildFile; productRef = 257F40212D13797100BB2373 /* FirebaseCrashlytics */; };
 		257F40242D13797100BB2373 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = 257F40232D13797100BB2373 /* FirebaseMessaging */; };
+		25F0A1012F000000000000B1 /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = 25F0A1012F000000000000B2 /* FirebaseAppCheck */; };
+		25F0A1012F000000000000B3 /* FirebaseAuth in Frameworks */ = {isa = PBXBuildFile; productRef = 25F0A1012F000000000000B4 /* FirebaseAuth */; };
+		25F0A1012F000000000000B5 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = 25F0A1012F000000000000B6 /* GoogleSignIn */; };
 		257F402A2D1384D200BB2373 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 257F40292D1384D200BB2373 /* GoogleService-Info.plist */; };
 		257F402C2D138AAB00BB2373 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 257F402B2D138AA900BB2373 /* AppDelegate.swift */; };
 		25854FA02DA729ED004C2E4F /* VoidResponse.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25854F9F2DA729DD004C2E4F /* VoidResponse.swift */; };
@@ -397,6 +400,7 @@
 		25EAD5ED2DB8023000CE91F2 /* RideTrackingShared */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (25EAD5F62DB8023000CE91F2 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = RideTrackingShared; sourceTree = "<group>"; };
 		25F0A1012F0000000000A001 /* Ride */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Ride; sourceTree = "<group>"; };
 		25F0A1012F0000000000A002 /* Design */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Design; sourceTree = "<group>"; };
+		25F0A1012F0000000000A003 /* Signup */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Signup; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -405,6 +409,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				257F40242D13797100BB2373 /* FirebaseMessaging in Frameworks */,
+				25F0A1012F000000000000B1 /* FirebaseAppCheck in Frameworks */,
+				25F0A1012F000000000000B3 /* FirebaseAuth in Frameworks */,
+				25F0A1012F000000000000B5 /* GoogleSignIn in Frameworks */,
 				257F40202D13797100BB2373 /* FirebaseAnalytics in Frameworks */,
 				25EAD5F42DB8023000CE91F2 /* RideTrackingShared.framework in Frameworks */,
 				256F36EF2CFCE78C00CE3E8A /* Shimmer in Frameworks */,
@@ -537,6 +544,7 @@
 				2568778A2C25C2350041E16A /* LocationManager */,
 				25F0A1012F0000000000A001 /* Ride */,
 				25F0A1012F0000000000A002 /* Design */,
+				25F0A1012F0000000000A003 /* Signup */,
 				256877802C25BEBC0041E16A /* Screens */,
 				2568777F2C25BEA40041E16A /* Views */,
 				256877712C258B190041E16A /* Geo_GoApp.swift */,
@@ -1027,6 +1035,7 @@
 				25BBD0102DC4CAE5002EACC2 /* MapboxItems */,
 				25F0A1012F0000000000A001 /* Ride */,
 				25F0A1012F0000000000A002 /* Design */,
+				25F0A1012F0000000000A003 /* Signup */,
 			);
 			name = "Geo Go";
 			packageProductDependencies = (
@@ -1039,6 +1048,9 @@
 				257F401F2D13797100BB2373 /* FirebaseAnalytics */,
 				257F40212D13797100BB2373 /* FirebaseCrashlytics */,
 				257F40232D13797100BB2373 /* FirebaseMessaging */,
+				25F0A1012F000000000000B2 /* FirebaseAppCheck */,
+				25F0A1012F000000000000B4 /* FirebaseAuth */,
+				25F0A1012F000000000000B6 /* GoogleSignIn */,
 			);
 			productName = "Geo Go";
 			productReference = 2568776E2C258B190041E16A /* Geo Go.app */;
@@ -1159,6 +1171,7 @@
 				25F9E9782CFAAC0900475A57 /* XCRemoteSwiftPackageReference "socket" */,
 				256F36ED2CFCE78C00CE3E8A /* XCRemoteSwiftPackageReference "SwiftUI-Shimmer" */,
 				257F401E2D13797100BB2373 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+				25F0A1012F0000000000B000 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
 			);
 			productRefGroup = 2568776F2C258B190041E16A /* Products */;
 			projectDirPath = "";
@@ -1893,6 +1906,14 @@
 				kind = branch;
 			};
 		};
+		25F0A1012F0000000000B000 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/google/GoogleSignIn-iOS";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 10.1.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -1940,6 +1961,21 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 25F9E9782CFAAC0900475A57 /* XCRemoteSwiftPackageReference "socket" */;
 			productName = SocketIO;
+		};
+		25F0A1012F000000000000B2 /* FirebaseAppCheck */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 257F401E2D13797100BB2373 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAppCheck;
+		};
+		25F0A1012F000000000000B4 /* FirebaseAuth */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 257F401E2D13797100BB2373 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseAuth;
+		};
+		25F0A1012F000000000000B6 /* GoogleSignIn */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 25F0A1012F0000000000B000 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */;
+			productName = GoogleSignIn;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

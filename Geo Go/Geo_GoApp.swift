@@ -28,6 +28,7 @@ struct Geo_GoApp: App {
                     .onAppear {
                         updateLanguage()
                     }
+                    .onOpenURL { Signup.open($0) }
             }
         }
     }

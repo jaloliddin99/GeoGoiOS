@@ -11,10 +11,12 @@ struct EnterPhoneScreen: View {
     let username: String
 
     @StateObject private var viewModel = EnterPhoneViewModel()
-    @State private var digits = PhoneFormat.code(country: UserDefaults.standard.string(forKey: Constants.residence))
+    @StateObject private var signup = SignupViewModel()
+    @State private var digits = Self.countryCode
     @State private var isFocused = false
     @State private var isAgreed = false
     @State private var document: Document?
+    @State private var isWhatsAppOpen = false
 
     /// What the agreement sentence links to.
     private enum Document: String, Identifiable {
@@ -24,8 +26,13 @@ struct EnterPhoneScreen: View {
 
     private var phone: String { "+" + digits }
 
+    private static var countryCode: String {
+        PhoneFormat.code(country: UserDefaults.standard.string(forKey: Constants.residence))
+    }
+
     var body: some View {
         AuthPage(step: 1) {
+            SignupNotice(viewModel: signup)
             AuthHeading(title: "enter_your_phone".localize(), text: "we_send_code".localize())
             AuthFieldFrame(icon: "phone.fill", isFocused: isFocused) {
                 PhoneField(digits: $digits, isFocused: $isFocused)
@@ -33,6 +40,7 @@ struct EnterPhoneScreen: View {
             .padding(.top, 24)
             agreement
                 .padding(.top, 20)
+            SignupWays(viewModel: signup, isAgreed: isAgreed) { isWhatsAppOpen = true }
         } bottom: {
             PrimaryButton(title: "get_code".localize(), isLoading: viewModel.isLoading) {
                 viewModel.submitRegistration(regRequest: RegistrationRequest(
@@ -45,6 +53,12 @@ struct EnterPhoneScreen: View {
         }
         .navigationDestination(item: $viewModel.postData) { user in
             EnterCodeScreen(userId: user.id, phoneNumber: phone)
+        }
+        .navigationDestination(isPresented: $isWhatsAppOpen) { WhatsAppScreen(digits: digits) }
+        .onChange(of: signup.methods) { _, methods in
+            // The keyboard, which opens with the page, would hide them. Someone already typing keeps it.
+            guard !methods.isEmpty, digits == Self.countryCode else { return }
+            UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         }
         .sheet(item: $document) { document in
             TermsOfUseAndPPScreen(url: address(of: document))

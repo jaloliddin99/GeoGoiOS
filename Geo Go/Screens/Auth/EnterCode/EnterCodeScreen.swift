@@ -19,6 +19,7 @@ struct EnterCodeScreen: View {
 
     /// How long the passenger waits before asking for another SMS.
     private static let wait: TimeInterval = 120
+    private static let codeLength = 4
 
     var body: some View {
         AuthPage(step: 2) {
@@ -33,7 +34,7 @@ struct EnterCodeScreen: View {
                 isCentered: true
             )
             .padding(.top, 8)
-            CodeField(code: $code, isWrong: viewModel.isWrong, attempts: viewModel.wrongAttempts)
+            CodeField(code: $code, isWrong: viewModel.isWrong, attempts: viewModel.wrongAttempts, length: Self.codeLength)
                 .padding(.top, 20)
             Text("wrong_code".localize())
                 .font(.system(size: 14))
@@ -46,7 +47,7 @@ struct EnterCodeScreen: View {
             PrimaryButton(title: "send".localize(), isLoading: viewModel.isLoading) {
                 viewModel.confirm(id: String(userId), code: code, phone: phoneNumber)
             }
-            .disabled(code.count < CodeField.length)
+            .disabled(code.count < Self.codeLength)
         }
         .navigationBarBackButtonHidden()
         .toolbar {
@@ -110,19 +111,18 @@ struct EnterCodeScreen: View {
 }
 
 /// The boxes of the code. One unseen field over them takes what is typed, or what iOS reads from the SMS.
-private struct CodeField: View {
-    static let length = 4
-
+struct CodeField: View {
     @Binding var code: String
     let isWrong: Bool
     /// Each time this goes up the boxes shake.
     let attempts: Int
+    let length: Int
 
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        HStack(spacing: 12) {
-            ForEach(0..<Self.length, id: \.self) { box($0) }
+        HStack(spacing: length > 4 ? 8 : 12) {
+            ForEach(0..<length, id: \.self) { box($0) }
         }
         .frame(maxWidth: 320)
         .overlay {
@@ -141,7 +141,7 @@ private struct CodeField: View {
         .frame(maxWidth: .infinity)
         .sensoryFeedback(.error, trigger: attempts)
         .onChange(of: code) { _, typed in
-            let digits = String(typed.filter { $0.isASCII && $0.isNumber }.prefix(Self.length))
+            let digits = String(typed.filter { $0.isASCII && $0.isNumber }.prefix(length))
             if digits != typed { code = digits }
         }
         .onAppear { isFocused = true }
@@ -149,7 +149,7 @@ private struct CodeField: View {
 
     private func box(_ index: Int) -> some View {
         let digits = Array(code)
-        let isNext = isFocused && index == min(digits.count, Self.length - 1)
+        let isNext = isFocused && index == min(digits.count, length - 1)
         let shape = RoundedRectangle(cornerRadius: 14)
         return Text(index < digits.count ? String(digits[index]) : "")
             .font(.system(size: 26, weight: .bold).monospacedDigit())
