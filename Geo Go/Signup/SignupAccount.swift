@@ -73,6 +73,21 @@ final class SignupAccount: ObservableObject {
         return offer
     }
 
+    /// The `offer`, asked for again for as long as there is no connection.
+    func offerOnceConnected(
+        wait: (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
+    ) async throws -> SignupOffer {
+        var pause = 1
+        while true {
+            do {
+                return try await offer()
+            } catch let failed as SignupFailure where failed.problem == .noConnection {
+                try await wait(.seconds(pause))
+                pause = min(pause * 2, 10)
+            }
+        }
+    }
+
     /// Opens an attempt. `phone`, digits with the country code, is where WhatsApp sends the code.
     func begin(_ method: SignupMethod, phone: String? = nil) async throws -> SignupChallenge {
         if uptime() < quietUntil || (method == .whatsapp && whatsAppWait(phone) > 0) {

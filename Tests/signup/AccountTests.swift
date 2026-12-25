@@ -48,6 +48,18 @@ func accountTests() async {
         check("offer refused", await refused { _ = try await s.account.offer() }, .unavailable)
         check("offer unreadable", await refused { _ = try await s.account.offer() }, .unavailable)
     }
+    await test("offer after a cut connection") { s in
+        s.server.isReachable = false
+        var waits: [Duration] = []
+        let offer = try await s.account.offerOnceConnected { wait in
+            waits.append(wait)
+            s.server.isReachable = waits.count == 6
+        }
+        check("came at last", offer.methods, [.google, .whatsapp])
+        check("waits", waits, [1, 2, 4, 8, 10, 10].map { .seconds($0) })
+        s.server.next = [(503, #"{"error":"UNAVAILABLE"}"#)]
+        check("a refusal is final", await refused { _ = try await s.account.offerOnceConnected() }, .unavailable)
+    }
     await test("new profile") { s in
         let profile = try await s.signIn()
         check("is new", profile.isNew, true)

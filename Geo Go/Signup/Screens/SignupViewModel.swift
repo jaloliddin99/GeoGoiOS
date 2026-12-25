@@ -13,6 +13,7 @@ final class SignupViewModel: ObservableObject {
 
     private let signup = Signup.current
     private var signingIn: Task<Void, Never>?
+    private var loading: Task<Void, Never>?
     private var watching: AnyCancellable?
     private var ending: Task<Void, Error>?
 
@@ -26,6 +27,8 @@ final class SignupViewModel: ObservableObject {
         loadOffer()
     }
 
+    deinit { loading?.cancel() }
+
     private func show(_ profile: SignupProfile?) {
         signedInWith = profile?.method
         ending?.cancel()
@@ -38,9 +41,11 @@ final class SignupViewModel: ObservableObject {
 
     private func loadOffer() {
         guard let signup else { return }
-        Task {
-            let offered = (try? await signup.account.offer())?.methods ?? []
-            methods = SignupMethod.allCases.filter { offered.contains($0) && signup.supported.contains($0) }
+        loading?.cancel()
+        loading = Task { [weak self] in
+            let offered = (try? await signup.account.offerOnceConnected())?.methods ?? []
+            guard !Task.isCancelled else { return }
+            self?.methods = SignupMethod.allCases.filter { offered.contains($0) && signup.supported.contains($0) }
         }
     }
 
