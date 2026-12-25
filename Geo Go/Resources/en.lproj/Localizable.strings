@@ -225,3 +225,5 @@
 "cancel_reason_other" = "Another reason";
 "on_the_way" = "I'm coming";
 "driver_knows_coming" = "The driver knows you are coming";
+"ride_route_not_changed" = "The route could not be changed. Please try again";
+"ride_route_later" = "You can change the route once the ride has started";

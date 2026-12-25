@@ -18,7 +18,7 @@ struct RideDetailsView: View {
         VStack {
             DriverInfoView(viewModel: viewModel)
             
-            OrderRoute(routeItems: viewModel.getOrderDetail?.route ?? [])
+            OrderRoute(viewModel: viewModel)
             
             PaymentView(paymentMethod: .constant("credit_card"), viewModel: viewModel, isOpen: $isOpen)
 

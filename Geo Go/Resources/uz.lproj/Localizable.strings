@@ -223,3 +223,5 @@
 "cancel_reason_other" = "Boshqa sabab";
 "on_the_way" = "Yo'ldaman, chiqayapman";
 "driver_knows_coming" = "Haydovchi chiqayotganingizni biladi";
+"ride_route_not_changed" = "Yo'nalishni o'zgartirib bo'lmadi. Qayta urinib ko'ring";
+"ride_route_later" = "Yo'nalishni safar boshlangandan keyin o'zgartirish mumkin";

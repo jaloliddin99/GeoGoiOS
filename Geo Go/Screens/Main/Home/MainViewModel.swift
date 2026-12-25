@@ -651,6 +651,9 @@ final class MainViewModel: ObservableObject {
     }
 
     private func orderLoaded(_ order: OrderInfo, id: Int64, showStatus: Bool) {
+        let oldStops = getOrderDetail?.route.map { [$0.point.coordinates.lat, $0.point.coordinates.lon] }
+        // The ride goes somewhere else now, so the line on the map does too.
+        if let oldStops, oldStops != order.route.map({ [$0.point.coordinates.lat, $0.point.coordinates.lon] }) { forgetDriveRoute() }
         getOrderDetail = order
         coming = coming.after(state: order.state, isComing: order.isComing)
         loadDriverPhoto(order)

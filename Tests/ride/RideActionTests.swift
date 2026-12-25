@@ -33,4 +33,8 @@ func rideActionTests() async {
     check("server trouble", PositionSending.goesOn(after: 502), true)
     check("no internet", PositionSending.goesOn(after: nil), true)
 
+    check("new destination", RouteChange.destination.stops(of: ["a", "b", "c"], with: "x"), ["b", "x"])
+    check("destination after a stop", RouteChange.destination.stops(of: ["a", "c"], with: "x"), ["x"])
+    check("first destination", RouteChange.destination.stops(of: ["a"], with: "x"), ["x"])
+    check("one more stop", RouteChange.stop.stops(of: ["a", "b", "c"], with: "x"), ["b", "x", "c"])
 }

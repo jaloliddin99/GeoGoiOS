@@ -53,6 +53,29 @@ extension MainViewModel {
         return PositionSending.goesOn(after: answer.status)
     }
 
+    // MARK: - During the ride
+
+    /// Changes where the ride goes and reads the order again: its price follows the route. False when it did not work.
+    @MainActor
+    func changeRoute(_ change: RouteChange, orderId: Int64, name: String, lat: Double, lon: Double) async -> Bool {
+        guard orderId == DataHolder.orderId, let reading = generateResponse?.signTracking(orderId: orderId) else { return false }
+        // This version of the order has its places the way the server takes them back, with everything it knows of them.
+        let order: OrderPlaces? = await NetworkService.shared.read(reading.url, headers: signedHeaders(reading))
+        guard let route = order?.route, !route.isEmpty,
+              let request = generateResponse?.generateHmacDataForOrderId(id: "editOrderRoute", orderId: orderId) else { return false }
+
+        let place = ClientAddress(
+            address: SearchedAddress(name: name, components: nil, types: nil, position: SearchPosition(lat: lat, lon: lon)),
+            entrance: nil, flat: nil, comment: nil, pickupPointId: nil
+        )
+        var headers = signedHeaders(request)
+        headers["X-Hive-GPS-Position"] = "\(DataHolder.location.latitude) \(DataHolder.location.longitude)"
+        let body = try? JSONEncoder().encode(OrderPlaces(route: change.stops(of: route, with: place)))
+        let answer = await NetworkService.shared.answer("PUT", request.url, headers: headers, body: body)
+        if answer.isSuccess, orderId == DataHolder.orderId { getOrderDetails(orderId: orderId, true) }
+        return answer.isSuccess
+    }
+
     // MARK: - Cancelling
 
     /// Cancels the order first and asks for the reason afterwards. Until the server agrees, the order stays on screen.
@@ -165,6 +188,10 @@ extension MainViewModel {
         RideMemory().forgetOpen(orderId)
         finishedRide = EndedRide(id: orderId)
     }
+}
+
+private struct OrderPlaces: Codable {
+    let route: [ClientAddress]
 }
 
 private struct RatingBody: Encodable {

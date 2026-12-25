@@ -217,3 +217,5 @@
 "cancel_reason_other" = "Basqa sebep";
 "on_the_way" = "Joldaman, shıǵıp atırman";
 "driver_knows_coming" = "Aydawshı shıǵıp atırǵanıńızdı biledi";
+"ride_route_not_changed" = "Baǵdardı ózgertip bolmadı. Qayta urınıp kóriń";
+"ride_route_later" = "Baǵdardı sapar baslanǵannan keyin ózgertiwge boladı";
