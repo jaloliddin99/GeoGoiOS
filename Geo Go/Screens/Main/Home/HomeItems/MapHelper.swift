@@ -12,9 +12,8 @@ import Turf
 import CoreLocation
 
 
-func drawRoute(_ mapView: MapView, _ coordinates: [MyPoint]) {
+func drawRoute(_ mapView: MapView, _ lineCoordinates: [CLLocationCoordinate2D]) {
     let sourceId = "line-source"
-    let lineCoordinates = coordinates.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
     let lineFeature = Feature(geometry: .lineString(LineString(lineCoordinates)))
     if mapView.mapboxMap.sourceExists(withId: sourceId) {
         do {
@@ -59,7 +58,9 @@ private func createNewRouteSource(_ mapView: MapView, _ sourceId: String, _ line
     
     do {
         try mapView.mapboxMap.addSource(lineSource)
-        try mapView.mapboxMap.addLayer(lineLayer, layerPosition: .below(layer))
+        // Without that marker on the map the line is still wanted.
+        let isMarked = mapView.mapboxMap.layerExists(withId: layer)
+        try mapView.mapboxMap.addLayer(lineLayer, layerPosition: isMarked ? .below(layer) : nil)
     } catch {
         print("Error adding source or layer: \(error)")
     }
@@ -117,97 +118,9 @@ func addCircleLayers(mapView: MapView, userLocations: [Feature]){
         try? mapView.mapboxMap.removeLayer(withId: pointLayerId)
     }
     
-    try! mapView.mapboxMap.addSource(pointSource)
-    try! mapView.mapboxMap.addLayer(pointLayer, layerPosition: nil)
+    try? mapView.mapboxMap.addSource(pointSource)
+    try? mapView.mapboxMap.addLayer(pointLayer, layerPosition: nil)
 }
-
-
-func updateCarMarkerLocation(_ mapView: MapView, point: MyPoint, bearing: Float64) {
-    let coordinate = CLLocationCoordinate2D(latitude: point.latitude, longitude: point.longitude)
-    var updatedFeature = Feature(geometry: .point(Point(coordinate)))
-    
-    updatedFeature.properties = [
-        "bearing": .number(bearing)
-    ]
-    
-    if mapView.mapboxMap.sourceExists(withId: Constants.CAR_ICON_SOURCE_ID) {
-        do {
-            let source = try mapView.mapboxMap.source(withId: Constants.CAR_ICON_SOURCE_ID) as? GeoJSONSource
-            if source != nil {
-                mapView.mapboxMap.updateGeoJSONSource(
-                    withId: Constants.CAR_ICON_SOURCE_ID,
-                    geoJSON: .feature(updatedFeature)
-                )
-            } else {
-                addCarMarkerAnnotation(mapView: mapView, point: point, bearing: bearing)
-            }
-        } catch {
-            addCarMarkerAnnotation(mapView: mapView, point: point, bearing: bearing)
-        }
-    } else {
-        addCarMarkerAnnotation(mapView: mapView, point: point, bearing: bearing)
-    }
-}
-
-private func addCarMarkerAnnotation(mapView: MapView, point: MyPoint, bearing: Float64 = 0.0) {
-    removeCarMarkerAnnotation(mapView: mapView)
-    
-    if let carImage = UIImage(named: "car_from_above") {
-        do {
-            try mapView.mapboxMap.addImage(carImage, id: Constants.CAR_ICON_ID)
-        } catch {}
-    } else {
-        return
-    }
-    
-    let coordinate = CLLocationCoordinate2D(latitude: point.latitude, longitude: point.longitude)
-    var feature = Feature(geometry: .point(Point(coordinate)))
-    feature.properties = [
-        "bearing": .number(bearing)
-    ]
-    
-    var source = GeoJSONSource(id: Constants.CAR_ICON_SOURCE_ID)
-    source.data = .feature(feature)
-    
-    do {
-        try mapView.mapboxMap.addSource(source)
-    } catch {
-        return
-    }
-    
-
-    var layer = SymbolLayer(id: Constants.CAR_ICON_LAYER_ID, source: Constants.CAR_ICON_SOURCE_ID)
-    layer.iconImage = .constant(.name(Constants.CAR_ICON_ID))
-    layer.iconSize = .constant(0.08)
-    layer.iconAllowOverlap = .constant(true)
-    layer.iconIgnorePlacement = .constant(true)
-    layer.iconRotationAlignment = .constant(.map)
-    layer.iconRotate = .expression(Exp(.get) { "bearing" })
-    
-    do {
-        let layerPosition: LayerPosition = {
-            if DataHolder.status == 3 {
-                return .above(Constants.CLIENT_ICON_LAYER_ID)
-            } else {
-                return .above(Constants.DEST_ICON_LAYER_ID)
-            }
-        }()
-        try mapView.mapboxMap.addLayer(layer, layerPosition: layerPosition)
-    } catch {
-        do {
-            try mapView.mapboxMap.addLayer(layer)
-        } catch {
-            print("Error adding car marker layer: \(error)")
-        }
-    }
-}
-
-
-func removeCarMarkers(mapView: MapView) {
-    try? mapView.mapboxMap.removeLayer(withId: Constants.CAR_ICON_LAYER_ID)
-    try? mapView.mapboxMap.removeSource(withId: Constants.CAR_ICON_SOURCE_ID)
-}
-
 
 
 func addDestMarkerAnnotation(mapView: MapView, destination: Point) {
@@ -249,28 +162,6 @@ func addClientMarkerAnnotation(_ mapView: MapView, _ clientAddress: Point) {
     }
 }
 
-
-
-
-func removeCarMarkerAnnotation(mapView: MapView) {
-    // Check if the layer exists before trying to remove it
-    if (try? mapView.mapboxMap.layer(withId: Constants.CAR_ICON_LAYER_ID)) != nil {
-        do {
-            try mapView.mapboxMap.removeLayer(withId: Constants.CAR_ICON_LAYER_ID)
-        } catch {
-            print("Error removing car marker layer: \(error)")
-        }
-    }
-    
-    // Check if the source exists before trying to remove it
-    if (try? mapView.mapboxMap.source(withId: Constants.CAR_ICON_SOURCE_ID)) != nil {
-        do {
-            try mapView.mapboxMap.removeSource(withId: Constants.CAR_ICON_SOURCE_ID)
-        } catch {
-            print("Error removing car marker source: \(error)")
-        }
-    }
-}
 
 
 

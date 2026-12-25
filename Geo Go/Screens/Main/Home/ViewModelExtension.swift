@@ -24,8 +24,8 @@ extension MainViewModel {
         self.clientLocation = clientLocation
         
         // Get current driver location
-        guard let driverData = sDriverRealTimeData else { return }
-        let driverLocation = CLLocationCoordinate2D(latitude: driverData.lat, longitude: driverData.lon)
+        guard let driverData = driverPosition else { return }
+        let driverLocation = driverData.coordinate
         
         RideTrackingNotificationService.shared.startRideTracking(
             car: car,
@@ -54,9 +54,9 @@ extension MainViewModel {
     
     // Update notification with new driver location
     private func updateNotificationWithDriverLocation() {
-        guard let driverData = sDriverRealTimeData else { return }
+        guard let driverData = driverPosition else { return }
         
-        let driverLocation = CLLocationCoordinate2D(latitude: driverData.lat, longitude: driverData.lon)
+        let driverLocation = driverData.coordinate
         RideTrackingNotificationService.shared.updateDriverLocation(driverLocation)
     }
     

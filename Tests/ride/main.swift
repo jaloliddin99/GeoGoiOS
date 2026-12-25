@@ -11,6 +11,7 @@ func check<T: Equatable>(_ what: String, _ got: T, _ expected: T) {
 func decode<T: Decodable>(_ json: String) -> T { try! JSONDecoder().decode(T.self, from: Data(json.utf8)) }
 
 await addressTests()
+trackingTests()
 
 print("\(passed) passed, \(failed) failed")
 exit(failed == 0 ? 0 : 1)

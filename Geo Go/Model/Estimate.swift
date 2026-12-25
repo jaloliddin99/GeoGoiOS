@@ -55,49 +55,6 @@ func mapToRouteCoordinates(addresses: [UserSelectedAddress]) -> [RouteCoordinate
     }
 }
 
-func getCoorWithDriverLoc(orderInfo: OrderInfo) -> [String] {
-    guard let driverLocation = orderInfo.assignee?.location else { return []}
-    guard let clientLocation = orderInfo.route.count > 0 ? orderInfo.route[0].point.coordinates : nil else { return []}
-    return [
-        "\(clientLocation.lat),\(clientLocation.lon)",
-        "\(driverLocation.lat),\(driverLocation.lon)"
-    ]
-}
-
-func getDriverAndClientLoc(_ client: OrderInfo, _ driverLocation: MyPoint) -> [String] {
-    guard let clientLocation = client.route.count > 0 ? client.route[0].point.coordinates : nil else { return []}
-    return [
-        "\(driverLocation.latitude),\(driverLocation.longitude)",
-        "\(clientLocation.lat),\(clientLocation.lon)"
-    ]
-}
-
-func getDriverAndDestination(_ client: OrderInfo, _ driverLocation: MyPoint) -> [String] {
-    guard let cDestinations = client.route.count > 1 ? client.route : nil else { return []}
-    var myArr: [String] = []
-    var isChecked: Bool = true
-    cDestinations.forEach { route in
-        if isChecked {
-            myArr.append("\(driverLocation.latitude),\(driverLocation.longitude)")
-        }else{
-            myArr.append("\(route.point.coordinates.lat),\(route.point.coordinates.lon)")
-        }
-        isChecked = false
-    }
-    
-    return myArr
-}
-
-
-
-
-
-func mapToRouteCoordinatesLatLng(_ coordinates: [UserSelectedAddress]) -> [String] {
-    return coordinates.map { coordinates in
-        "\(coordinates.addressLocation.latitude),\(coordinates.addressLocation.longitude)"
-    }
-}
-
 func changeCost(res: EstimateResponse, list: inout [ServiceTariff]) {
     for i in list.indices {
         if res.cost.type == String(list[i].id) {

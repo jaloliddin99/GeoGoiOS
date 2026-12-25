@@ -22,7 +22,6 @@ class DataHolder {
     static var listOptions: [OptionsClass] = []
 
     static var status = 0
-    static var condensedLinkedList = LinkedList<MyPoint>()
 
     static var bonusPrice = 0
     

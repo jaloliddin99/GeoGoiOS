@@ -213,3 +213,5 @@
 "arrive_in" = "Arriving in";
 
 "type_massage_here" = "Type a message..";
+
+"status_on_the_way" = "There are still ~ %d minutes on the way";

@@ -37,9 +37,7 @@ final class MainViewModel: ObservableObject {
             DataHolder.status = status
             if status == 1 {
                 serviceTariffRequest()
-                if locationHolder.count > 1 {
-                    requestToDrawRoute(list: mapToRouteCoordinatesLatLng( locationHolder))
-                }
+                drawPlannedRoute()
             }
         }
     }
@@ -55,11 +53,12 @@ final class MainViewModel: ObservableObject {
         setupSocket()
         initMain()
         observeLocationUpdates()
+        observeScreen()
         startMainLocationTimer()
         serviceTariffRequest()
     }
     
-    private var generateResponse: GenerateResponse?
+    private(set) var generateResponse: GenerateResponse?
     
     func initMain() {
         let url = UserDefaults.standard.string(forKey: Constants.clientApi) ?? ""
@@ -91,11 +90,11 @@ final class MainViewModel: ObservableObject {
         generateResponse = nil
         updateLocationSharing(false)
         setDefaults()
+        tracking.stop()
         DataHolder.orderId = 0
         locationHolder = []
         addressHistoryResponse = nil
         sOrderInfo = nil
-        sDriverRealTimeData = nil
         tariff = nil
         image = nil
         bonusResponse = Self.noBonus
@@ -465,41 +464,17 @@ final class MainViewModel: ObservableObject {
     
     @Published var routeCoordinates: [MyPoint]?
     
-    func requestToDrawRoute(list: [String]) {
-        let params: [String: String] = [
-            "locale": DataHolder.lang,
-            "calc_points": "true",
-            "profile": "car"
-        ]
-        
-        var queryString = params.map { "\($0.key)=\($0.value)" }.joined(separator: "&")
-        
-        for point in list {
-            queryString += "&point=\(point)"
-        }
-        
-        let urlWithParams = Constants.NAVI_BASE_URL + "&" + queryString
-        
-        NetworkService.shared.sendRequest(
-            url: urlWithParams,
-            method: "GET",
-            completed: handleDrawRouteRequestResponse as (Result<GraphopperNavResponse, APError>) -> Void)
-    }
-    
-    private func handleDrawRouteRequestResponse<T: Decodable>(_ result: Result<T, APError>) {
-        DispatchQueue.main.async { [self] in
-            switch result {
-                case .success(let response):
-                    if let response = response as? GraphopperNavResponse {
-                        let locations = decode(encodedPath: response.paths[0].points, precision: 5)
-                        addLine(points: locations)
-                        routeCoordinates = locations
+    private var plannedRouteTask: Task<Void, Never>?
 
-                    }
-                    
-                case .failure(_): break
-                    
-            }
+    /// Draws the way through the chosen addresses, before the order is made.
+    private func drawPlannedRoute() {
+        guard status == 1, locationHolder.count > 1 else { return }
+        let stops = locationHolder.map(\.addressLocation)
+        plannedRouteTask?.cancel()
+        plannedRouteTask = Task { @MainActor [weak self] in
+            guard let route = await DrivingRoute.through(stops, lang: DataHolder.lang),
+                  let self, !Task.isCancelled, self.status == 1 else { return }
+            self.routeCoordinates = route.map { MyPoint(latitude: $0.latitude, longitude: $0.longitude) }
         }
     }
     
@@ -582,7 +557,6 @@ final class MainViewModel: ObservableObject {
             switch result {
                 case .success(let response):
                     if let appetizers = response as? CreateOrderResponse {
-                        DataHolder.status = status
                         status = 2
                         self.createOrder = appetizers
                         DataHolder.orderId = appetizers.id
@@ -625,8 +599,7 @@ final class MainViewModel: ObservableObject {
                 case .success(let response):
                     if let appetizers = response as? EmptyModel {
                         self.cancelOrder = appetizers
-                        DataHolder.status = 0
-                        status = 0
+                        orderEnded()
                     }
                     
                 case .failure(let error):
@@ -676,6 +649,7 @@ final class MainViewModel: ObservableObject {
     @Published var getOrderDetail: OrderInfo?
     var carNumber: String?=nil
     
+    /// `stopLoop` is for a status that is being handled already: only the details are missing then.
     func getOrderDetails(orderId: Int64, _ stopLoop: Bool = false) {
         guard let responseDetails = generateResponse?.generateHmacDataForOrderId(id: Constants.GET_ORDER_DETAILS, orderId: orderId) else { return }
         
@@ -688,54 +662,44 @@ final class MainViewModel: ObservableObject {
                 "Date": responseDetails.data,
                 "Authentication": responseDetails.hmac,
             ]
-        ) { [self] (result: Result<OrderInfo, APError>) in
+        ) { [weak self] (result: Result<OrderInfo, APError>) in
             DispatchQueue.main.async {
-                switch result {
-                    case .success(let res):
-                        self.getOrderDetail = res
-                        let num = res.assignee?.car.regNum
-                        if num != nil {
-                            self.carNumber = num
-                        }
-                        if res.state == 2 {
-                            guard let car = res.assignee?.car else { return }
-                             let c = res.route[0].toMyPoint()
-                            
-                            Task {
-                                let initLat = self.initialLocation?.latitude ?? self.location.latitude
-                                let initLon = self.initialLocation?.longitude ?? self.location.longitude
-                                
-                                await ActivityManager.shared.startActivity(
-                                    initialLat: initLat, initialLon: initLon,
-                                    clientLat: c.latitude, clientLon: c.longitude,
-                                    regNum: car.regNum, brand: car.brand, model: car.model, color: car.color, speed: 12.0
-                                )
-                            }
-                        }
-                        if res.state == 5 {
-                            let condition = res.usedBonuses != nil
-                            ? res.cost.amount - res.usedBonuses!
-                            : res.cost.amount
-                            Task {
-                                let amount = formatNumberWithSpaces(condition)
-                                await ActivityManager.shared.startFinishOrderActivity(orderAmount: amount, bonusAmount: "2000 uzs", regNum: self.carNumber ?? ""
-                                )
-                            }
-                        }
-                        if !stopLoop {
-                            self.handleUIByOrderStatus(res.state)
-                            self.sendUserOrderIdAndLocs(orderId: DataHolder.orderId)
-                            if let carNum = res.assignee?.car.regNum {
-                                UserDefaults.standard.setValue(carNum, forKey: Constants.DRIVER_CAR_NUM)
-                            }
-                        }
-                        
-                        
-                    case .failure(_):
-                        break
+                // A slow answer about an order that has ended meanwhile is of no use any more.
+                guard let self, case .success(let order) = result, orderId == DataHolder.orderId else { return }
+                if stopLoop, self.status < 2 { return }
+                self.orderLoaded(order, id: orderId, showStatus: !stopLoop)
+            }
+        }
+    }
+
+    private func orderLoaded(_ order: OrderInfo, id: Int64, showStatus: Bool) {
+        getOrderDetail = order
+        if let car = order.assignee?.car {
+            carNumber = car.regNum
+            UserDefaults.standard.setValue(car.regNum, forKey: Constants.DRIVER_CAR_NUM)
+            if order.state == 2, let pickup = order.route.first?.point.coordinates {
+                let start = driverPlace ?? location
+                Task {
+                    await ActivityManager.shared.startActivity(
+                        initialLat: start.latitude, initialLon: start.longitude,
+                        clientLat: pickup.lat, clientLon: pickup.lon,
+                        regNum: car.regNum, brand: car.brand, model: car.model, color: car.color, speed: 12.0
+                    )
                 }
             }
         }
+        if order.state == 5 {
+            let amount = formatNumberWithSpaces(order.cost.amount - (order.usedBonuses ?? 0))
+            Task {
+                await ActivityManager.shared.startFinishOrderActivity(orderAmount: amount, bonusAmount: "2000 uzs", regNum: self.carNumber ?? "")
+            }
+        }
+        if showStatus {
+            handleUIByOrderStatus(order.state)
+            if order.state < 5 { sendUserOrderIdAndLocs(orderId: id) }
+        }
+        // The line may have been waiting for the order: its pickup, its destination or its driver's place.
+        askForDriveRoute()
     }
     
     
@@ -765,7 +729,55 @@ final class MainViewModel: ObservableObject {
     }
     
     @Published var sOrderInfo: SOrderInfo?
-    @Published var sDriverRealTimeData: SDriverRealTimeData?
+
+    /// Where the driver is; nil while that is not known.
+    @Published private(set) var driverPosition: DriverPosition?
+    /// The line on the map from the driver to where the ride goes next.
+    @Published private(set) var driveLine: [CLLocationCoordinate2D] = []
+    /// How long the driver still needs for it.
+    @Published private(set) var minutesLeft: Int?
+
+    /// The whole route that `driveLine` is the rest of.
+    private var driveRoute: [CLLocationCoordinate2D] = []
+    private var routeAskedAt = -Double.infinity
+    private var routeTask: Task<Void, Never>?
+
+    /// The order that has just ended. Its last message may come more than once.
+    private var endedOrder: Int64?
+
+    /// The state of the order, as the server counts them, that is on screen.
+    private var shownState = 0
+
+    private lazy var tracking: OrderTracking = {
+        let tracking = OrderTracking(
+            address: { TrackingAddress(UserDefaults.standard.string(forKey: Constants.clientApiSocket)) },
+            sign: { [weak self] in self?.generateResponse?.signTracking(orderId: $0) }
+        )
+        tracking.onStatus = { [weak self] orderId, status, driver in
+            self?.orderStatusChanged(SOrderInfo(
+                orderId: Int(orderId),
+                driverId: driver?.id ?? "0",
+                driverFullName: driver?.name ?? "",
+                driverRating: driver?.rating,
+                orderStatus: status,
+                carNumber: nil
+            ))
+        }
+        tracking.onPosition = { [weak self] in self?.driverMoved($0) }
+        return tracking
+    }()
+
+    private func observeScreen() {
+        let center = NotificationCenter.default
+        center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+            guard let self else { return }
+            // While the passenger's place is shared the app keeps running, and so does the card on the lock screen.
+            if !self.isLocationSharingEnabled { self.tracking.pause() }
+        }
+        center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.tracking.resume()
+        }
+    }
     
     @Published var sDriverLists: [SDriverData] = []
     @Published var isLocationSharingEnabled = false
@@ -813,7 +825,7 @@ final class MainViewModel: ObservableObject {
         attachUser()
         attachGetCars()
 
-        if getOrderDetail != nil && !isOrderCompleted {
+        if getOrderDetail != nil {
             sendUserOrderIdAndLocs(orderId: DataHolder.orderId)
         }
     }
@@ -866,8 +878,6 @@ final class MainViewModel: ObservableObject {
         NotificationCenter.default.removeObserver(self)
     }
     
-    var initialLocation: CLLocationCoordinate2D? = nil
-    var isOrderCompleted: Bool = false
     
     func sendUserOrderIdAndLocs(orderId: Int64){
         let message = ModelSend(
@@ -877,51 +887,114 @@ final class MainViewModel: ObservableObject {
         if let messageData = message.toDictionary() {
             socket.off("listen-order")
             socket.off("getCars")
+            sDriverLists = []
+            // Regions without a tracking server still use the old one.
+            if tracking.isAvailable {
+                tracking.follow(orderId)
+                return
+            }
             socket.emit("listen-order", messageData)
             
             socket.on("listen-order") { [weak self] data, ack in
-                guard let self = self else { return }
-                
                 if let orderInfo: SOrderInfo = parseSocketData(data: data, type: SOrderInfo.self) {
-                    switch orderInfo.orderStatus {
-                        case 2:
-                            sendRideStatusNotification(status: .assigned, driverName: orderInfo.carNumber, estimatedTime: 2)
-                            getOrderDetails(orderId: orderId, true)
-                            listenAttachedDriverLocation()
-                            isOrderCompleted = false
-                                                
-                            
-                            if initialLocation == nil {
-                                initialLocation = location
-                            }
-                            
-                            
-                        case 3:
-                            sendRideStatusNotification(status: .arrived, driverName: orderInfo.carNumber)
-                            Task {
-                                await ActivityManager.shared.endActivity()
-                            }
-                            isOrderCompleted = false
-                        case 4:
-                            sendRideStatusNotification(status: .started, driverName: orderInfo.carNumber)
-                            isOrderCompleted = false
-                        case 5:
-                            sendRideStatusNotification(status: .completed, driverName: orderInfo.carNumber)
-                            getOrderDetails(orderId: orderId, true)
-                            isOrderCompleted = true
-                            
-                        case 7:
-                            setDefaults()
-                            
-                        default:
-                            break
-                    }
-                    
-                    handleUIByOrderStatus(orderInfo.orderStatus)
-                    self.sOrderInfo = orderInfo
-                    
+                    self?.orderStatusChanged(orderInfo)
                 }
             }
+        }
+    }
+
+    private func orderStatusChanged(_ orderInfo: SOrderInfo) {
+        let orderId = Int64(orderInfo.orderId)
+        guard orderId == DataHolder.orderId, orderId != endedOrder else { return }
+        sOrderInfo = orderInfo
+        // The first answer after a start repeats what is on screen already.
+        let isNews = orderInfo.orderStatus != shownState
+        let car = orderInfo.carNumber ?? carNumber ?? orderInfo.driverFullName
+
+        switch orderInfo.orderStatus {
+            case 2:
+                if isNews { sendRideStatusNotification(status: .assigned, driverName: car, estimatedTime: 2) }
+                if !tracking.isAvailable { listenAttachedDriverLocation() }
+            case 3:
+                if isNews { sendRideStatusNotification(status: .arrived, driverName: car) }
+                Task { await ActivityManager.shared.endActivity() }
+            case 4:
+                if isNews { sendRideStatusNotification(status: .started, driverName: car) }
+                if !tracking.isAvailable { listenAttachedDriverLocation() }
+            case 5:
+                if isNews { sendRideStatusNotification(status: .completed, driverName: car) }
+            default:
+                break
+        }
+        if isNews { handleUIByOrderStatus(orderInfo.orderStatus) }
+        // The driver, the price and the route may all have changed with the status.
+        if (2...5).contains(orderInfo.orderStatus) { getOrderDetails(orderId: orderId, true) }
+    }
+
+    /// The driver's last known place: live, or the one that came with the order.
+    private var driverPlace: CLLocationCoordinate2D? {
+        if let driverPosition { return driverPosition.coordinate }
+        guard let place = getOrderDetail?.assignee?.location else { return nil }
+        return CLLocationCoordinate2D(latitude: place.lat, longitude: place.lon)
+    }
+
+    private func driverMoved(_ position: DriverPosition?) {
+        driverPosition = position
+        guard let position else {
+            minutesLeft = nil
+            return
+        }
+        followRoute(position.coordinate)
+        Task {
+            await ActivityManager.shared.updateDriverLocation(to: position.latitude, lon: position.longitude, speed: position.speed ?? 12)
+        }
+    }
+
+    /// Shortens the line behind the car. While the driver waits there is no line.
+    private func followRoute(_ car: CLLocationCoordinate2D) {
+        guard status == 3 || status == 5 else { return }
+        guard let progress = RouteProgress(route: driveRoute, car: car),
+              progress.metersOffRoute <= RouteProgress.offRouteMeters else {
+            askForDriveRoute(isOnOtherWay: true)
+            return
+        }
+        driveLine = progress.ahead
+        minutesLeft = progress.minutesAhead
+    }
+
+    private func forgetDriveRoute() {
+        routeTask?.cancel()
+        driveRoute = []
+        driveLine = []
+        minutesLeft = nil
+        routeAskedAt = -.infinity
+    }
+
+    /// Asks for the way from the driver to the pickup, or to the destination once the ride has started.
+    private func askForDriveRoute(isOnOtherWay: Bool = false) {
+        let now = ProcessInfo.processInfo.systemUptime
+        guard status == 3 || status == 5, driveRoute.isEmpty || isOnOtherWay,
+              now - routeAskedAt >= RouteProgress.pause,
+              let stops = getOrderDetail?.route.map({ $0.toMyPoint().toCLL() }), !stops.isEmpty else { return }
+
+        let way: [CLLocationCoordinate2D]
+        if status == 3 {
+            guard let driverPlace else { return }
+            way = [driverPlace, stops[0]]
+        } else {
+            guard stops.count > 1 else { return }
+            // Which stops are done is not known once the driver has left the route, so it leads to the end of the ride.
+            way = driveRoute.isEmpty ? [driverPosition?.coordinate ?? stops[0]] + stops.dropFirst() : [driverPlace ?? stops[0], stops[stops.count - 1]]
+        }
+        routeAskedAt = now
+        let askedIn = status
+        routeTask?.cancel()
+        routeTask = Task { @MainActor [weak self] in
+            guard let route = await DrivingRoute.through(way, lang: DataHolder.lang), route.count > 1,
+                  let self, !Task.isCancelled, self.status == askedIn else { return }
+            self.driveRoute = route
+            self.driveLine = route
+            if let car = self.driverPosition?.coordinate { self.followRoute(car) }
         }
     }
     
@@ -954,30 +1027,21 @@ final class MainViewModel: ObservableObject {
     func listenAttachedDriverLocation(){
         socket.off("update-driver-location")
         socket.on("update-driver-location"){ data, ack in
-            if let rtd: SDriverRealTimeData = parseSocketData(data: data, type: SDriverRealTimeData.self) {
-                DispatchQueue.main.async {
-                    self.sDriverRealTimeData = rtd
-                    
-                    Task {
-                        await ActivityManager.shared.updateDriverLocation(to: rtd.lat, lon: rtd.lon, speed: rtd.speed)
-                    }
-                    
-                }
+            if let place: SDriverRealTimeData = parseSocketData(data: data, type: SDriverRealTimeData.self) {
+                self.driverMoved(DriverPosition(latitude: place.lat, longitude: place.lon, heading: place.bearing, speed: place.speed))
             }
         }
     }
 
     
     private func handleUIByOrderStatus(_ orderStatus: Int) {
-        DataHolder.status = orderStatus
+        shownState = orderStatus
+        forgetDriveRoute()
         switch orderStatus {
             case 1:
                 setStatus(value: 2)
             case 2:
                 setStatus(value: 3)
-                guard let orderInfo = getOrderDetail else { return }
-                let coordinates = getCoorWithDriverLoc(orderInfo: orderInfo)
-                requestToDrawRoute(list: coordinates)
                 
             case 3:
                 setStatus(value: 4)
@@ -986,20 +1050,34 @@ final class MainViewModel: ObservableObject {
                 setStatus(value: 5)
             case 5:
                 showRateDriver = true
-                setDefaults()
+                orderEnded()
                 
-            case 6:
-                setDefaults()
+            case 6, 7:
+                orderEnded()
                 
             default:
-                print("Unexpected order state: \(orderStatus)")
+                break
         }
+        askForDriveRoute()
     }
     
+    private func orderEnded() {
+        endedOrder = DataHolder.orderId
+        tracking.stop()
+        setDefaults()
+    }
+
     func setDefaults(){
         setStatus(value: 0)
         getOrderDetail = nil
+        shownState = 0
+        driverPosition = nil
+        forgetDriveRoute()
+        sOrderInfo = nil
+        socket.off("listen-order")
         socket.off("update-driver-location")
+        attachGetCars()
+        Task { await ActivityManager.shared.endActivity() }
     }
 
     
@@ -1028,7 +1106,7 @@ final class MainViewModel: ObservableObject {
             locationHolder.append(address)
         }
         if status == 1 && locationHolder.count >= 2 {
-            requestToDrawRoute(list: mapToRouteCoordinatesLatLng( locationHolder))
+            drawPlannedRoute()
         }
     }
     

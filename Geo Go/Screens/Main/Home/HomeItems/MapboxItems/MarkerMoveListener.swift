@@ -69,11 +69,15 @@ struct CustomMapView: UIViewRepresentable {
     class Coordinator: NSObject {
         var parent: CustomMapView
         private var carAnimationManager: CarAnimationManager?
+        private var trackedCar: TrackedCar?
+        /// The stage of the ride whose whole line has been brought into view.
+        private var shownLineFor: Int?
 
         private var cancellables = Set<AnyCancellable>()
         
         private var cameraChangedObserver: Cancelable?
         private var cameraIdleObserver: Cancelable?
+        private var styleObserver: Cancelable?
         
         init(_ parent: CustomMapView) {
             self.parent = parent
@@ -81,6 +85,7 @@ struct CustomMapView: UIViewRepresentable {
         
         func setupMapView(_ mapView: MapView) {
             carAnimationManager = CarAnimationManager(mapView: mapView)
+            trackedCar = TrackedCar(mapView: mapView)
         }
        
         
@@ -96,11 +101,9 @@ struct CustomMapView: UIViewRepresentable {
             viewModel.$routeCoordinates
                 .compactMap { $0 }
                 .sink { coor in
-                    let cCoor = condensedLL
-                    if (viewModel.status == 1 || viewModel.status == 3 || viewModel.status == 5) && cCoor.size > 1 {
-                        drawRoute(mapView, cCoor.toArray())
-                        setCameraBounds(mapView, coor)
-                    }
+                    guard viewModel.status == 1, coor.count > 1 else { return }
+                    drawRoute(mapView, coor.map { $0.toCLL() })
+                    setCameraBounds(mapView, coor)
                 }
                 .store(in: &cancellables)
             
@@ -110,17 +113,39 @@ struct CustomMapView: UIViewRepresentable {
                         mapView.camera.ease(to: CameraOptions(center: viewModel.location, zoom: 15, pitch: 0), duration: 0.7)
                     } else {
                         if let details = viewModel.getOrderDetail {
-                            mapView.camera.ease(to: CameraOptions(center: details.route[0].toMyPoint().toCLL(), zoom: 15, pitch: 0), duration: 0.7)
+                            mapView.camera.ease(to: CameraOptions(center: details.route.first?.toMyPoint().toCLL() ?? viewModel.location, zoom: 15, pitch: 0), duration: 0.7)
                         }
                     }
                 }
                 .store(in: &cancellables)
             
-            viewModel.$sDriverRealTimeData
-                .sink { [weak self] realTimeData in
-                    self?.rtLocationHandler(realTimeData, viewModel, mapView)
-                }
+            // The model changes just after it says so; all of these read it, so they wait for that.
+            viewModel.$driverPosition
+                .receive(on: DispatchQueue.main)
+                .sink { [weak self] _ in self?.showDriver(viewModel) }
                 .store(in: &cancellables)
+
+            viewModel.$driveLine
+                .receive(on: DispatchQueue.main)
+                .sink { [weak self] _ in self?.showDriveLine(viewModel, mapView) }
+                .store(in: &cancellables)
+
+            // After a restart the map can be there before the order is.
+            viewModel.$getOrderDetail
+                .map { $0?.route.map { "\($0.point.coordinates.lat) \($0.point.coordinates.lon)" } }
+                .removeDuplicates()
+                .receive(on: DispatchQueue.main)
+                .sink { [weak self] _ in self?.showStops(viewModel, mapView) }
+                .store(in: &cancellables)
+
+            // Nothing can be drawn before the style is there, and an order may have been loaded by then.
+            styleObserver = mapView.mapboxMap.onStyleLoaded.observeNext { [weak self] _ in
+                DispatchQueue.main.async {
+                    self?.showStops(viewModel, mapView)
+                    self?.showDriveLine(viewModel, mapView)
+                    self?.showDriver(viewModel)
+                }
+            }
             
             viewModel.$locationHolder
                 .sink { list in
@@ -165,33 +190,39 @@ struct CustomMapView: UIViewRepresentable {
                 .store(in: &cancellables)
         }
         
-        private func rtLocationHandler(_ realTimeData: SDriverRealTimeData?, _ viewModel: MainViewModel, _ mapView: MapView){
-            guard let rtd = realTimeData else { return }
-            let myPoint = MyPoint(latitude: rtd.lat, longitude: rtd.lon)
-            
-            if viewModel.status == 3 || viewModel.status == 5 {
-                guard let order = viewModel.getOrderDetail else { return }
-                let onRoute = removeElementsTillClosest(in: condensedLL, to: myPoint)
-                if DataHolder.inHome {
-                    drawRoute(mapView, condensedLL.toArray())
-                    if !onRoute {
-                        var coordinates: [String] = []
-                        if viewModel.status == 3 {
-                            coordinates = getDriverAndClientLoc(order, myPoint)
-                        }
-                        
-                        if viewModel.status == 5 {
-                            coordinates = getDriverAndDestination(order, myPoint)
-                        }
-                        if !coordinates.isEmpty{
-                            viewModel.requestToDrawRoute(list: coordinates)
-                        }
-                    }
-                }
+        private func showDriver(_ viewModel: MainViewModel) {
+            if let position = viewModel.driverPosition, (3...5).contains(viewModel.status) {
+                trackedCar?.move(to: position)
+            } else {
+                trackedCar?.remove()
             }
-            if DataHolder.inHome {
-                updateCarMarkerLocation(mapView, point: myPoint, bearing: rtd.bearing)
+        }
+
+        private func showDriveLine(_ viewModel: MainViewModel, _ mapView: MapView) {
+            guard viewModel.status > 2 else { return }
+            let line = viewModel.driveLine
+            guard line.count > 1 else {
+                removeRoute(mapView: mapView, "line-source")
+                shownLineFor = nil
+                return
             }
+            drawRoute(mapView, line)
+            trackedCar?.showInFront()
+            if shownLineFor != viewModel.status {
+                shownLineFor = viewModel.status
+                setCameraBounds(mapView, line.map { MyPoint(latitude: $0.latitude, longitude: $0.longitude) })
+            }
+        }
+
+        /// Where the ride starts, until it has; then where it goes.
+        private func showStops(_ viewModel: MainViewModel, _ mapView: MapView) {
+            guard (3...5).contains(viewModel.status), let route = viewModel.getOrderDetail?.route else { return }
+            if viewModel.status < 5, let pickup = route.first {
+                addClientMarkerAnnotation(mapView, pickup.toPoint())
+            } else if viewModel.status == 5, route.count > 1, let destination = route.last {
+                addDestMarkerAnnotation(mapView: mapView, destination: destination.toPoint())
+            }
+            trackedCar?.showInFront()
         }
         
         
@@ -203,7 +234,7 @@ struct CustomMapView: UIViewRepresentable {
                 case 0:
                     self.parent.isEdgeInsetsChanging = true
                     removeRoute(mapView: mapView,"line-source")
-                    removeCarMarkerAnnotation(mapView: mapView)
+                    trackedCar?.remove()
                     removeClientMarkerAnnotation(mapView: mapView)
                     removeDestMarkerAnnotation(mapView: mapView)
                     removeCircleLayers(mapView: mapView)
@@ -262,33 +293,18 @@ struct CustomMapView: UIViewRepresentable {
                         }
                     }
 
-                case 3:
+                case 3, 4, 5:
                     self.carAnimationManager?.removeCarIconsFromMap()
-                    removeCarMarkers(mapView: mapView)
-                    
                     removeRoute(mapView: mapView, "line-source")
-                    guard let or = viewModel.getOrderDetail else { return }
-                    
-                    let p = or.route[0].toPoint()
-                    addClientMarkerAnnotation(mapView, p)
-                    
-                case 4:
-                    removeRoute(mapView: mapView, "line-source")
-                    let or = viewModel.getOrderDetail
-                    if or != nil {
-                        let p = or!.route[0].toPoint()
-                        addClientMarkerAnnotation(mapView, p)
-                    }
-                    condensedLL.clear()
-                    condensedArrayList.removeAll()
-                case 5:
-                    removeClientMarkerAnnotation(mapView: mapView)
-                    if let route = viewModel.getOrderDetail?.route, route.count > 1 {
-                        let p = route.last!.toPoint()
-                        addDestMarkerAnnotation(mapView: mapView, destination: p)
+                    if status == 5 { removeClientMarkerAnnotation(mapView: mapView) }
+                    shownLineFor = nil
+                    DispatchQueue.main.async { [weak self] in
+                        self?.showStops(viewModel, mapView)
+                        self?.showDriveLine(viewModel, mapView)
+                        self?.showDriver(viewModel)
                     }
                 default:
-                    print("Hello World")
+                    break
             }
         }
        
@@ -311,6 +327,7 @@ struct CustomMapView: UIViewRepresentable {
         deinit {
             cameraChangedObserver?.cancel()
             cameraIdleObserver?.cancel()
+            styleObserver?.cancel()
         }
         
         func cleanup() {
@@ -319,6 +336,9 @@ struct CustomMapView: UIViewRepresentable {
             cameraChangedObserver = nil
             cameraIdleObserver = nil
             carAnimationManager = nil
+            trackedCar?.remove()
+            trackedCar = nil
+            styleObserver = nil
         }
         
     }

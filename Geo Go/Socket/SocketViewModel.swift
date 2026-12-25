@@ -42,9 +42,9 @@ struct SOrderInfo: Codable {
     let orderId: Int
     let driverId: String
     let driverFullName: String
-    let driverRating: Double
+    let driverRating: Double?
     let orderStatus: Int
-    let carNumber: String
+    let carNumber: String?
 }
 
 struct SDriverRealTimeData: Codable {

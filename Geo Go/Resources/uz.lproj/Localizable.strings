@@ -211,3 +211,5 @@
 "arrive_in" = "Yetib kelish";
 
 "type_massage_here" = "Xabar yozing...";
+
+"status_on_the_way" = "Yo'lda yana ~ %d daqiqa";

@@ -24,6 +24,13 @@ final class ActivityManager {
         regNum: String, brand: String, model: String, color: String,
         speed: Double
     ) async {
+        // The order is read again at every change, and an app that was closed left its card behind.
+        if let running = Activity<DriverActivityAttributes>.activities.first(where: { $0.attributes.regNum == regNum && $0.activityState == .active }) {
+            currentActivity = running
+            return
+        }
+        await endActivity()
+
         let attributes = DriverActivityAttributes(
             initialLat: initialLat, initialLon: initialLon,
             clientLat: clientLat, clientLon: clientLon,
@@ -72,15 +79,9 @@ final class ActivityManager {
     
     // End the activity (e.g. trip completed)
     func endActivity() async {
-        do {
-            try await currentActivity?.end(
-                using: DriverActivityAttributes.ContentState(currentLat: 0, currentLon: 0, speed: 0),
-                dismissalPolicy: .immediate
-            )
-            print("🛑 Live Activity ended")
-            currentActivity = nil
-        } catch {
-            print("❌ Failed to end Live Activity: \(error)")
+        currentActivity = nil
+        for activity in Activity<DriverActivityAttributes>.activities {
+            await activity.end(nil, dismissalPolicy: .immediate)
         }
     }
     

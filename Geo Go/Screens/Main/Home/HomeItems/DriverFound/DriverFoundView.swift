@@ -69,8 +69,7 @@ struct DriverFoundView: View {
     private func carDetailsView(regNum: String, carName: String) -> some View {
         VStack(spacing: 0) {
             HStack {
-                let orderInfo = viewModel.getOrderDetail
-                OrderStatusView(status: viewModel.status, distance: orderInfo?.distance ?? 2.0)
+                OrderStatusView(status: viewModel.status, minutesLeft: viewModel.minutesLeft)
                 Spacer()
                 Text(regNum)
                     .font(.system(size: 16, weight: .semibold))

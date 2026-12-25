@@ -208,3 +208,5 @@
 "arrive_in" = "Ехать";
 
 "type_massage_here" = "Напишите сообщение...";
+
+"status_on_the_way" = "В пути ещё ~ %d мин";

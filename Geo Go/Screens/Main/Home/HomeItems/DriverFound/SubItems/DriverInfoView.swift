@@ -14,14 +14,15 @@ struct DriverInfoView: View {
     var body: some View {
         VStack {
             let orderInfo = viewModel.getOrderDetail
-            OrderStatusView(status: viewModel.status, distance: orderInfo?.distance ?? 2.0)
+            OrderStatusView(status: viewModel.status, minutesLeft: viewModel.minutesLeft)
             
             Divider()
             
             HStack(alignment: .top) {
                 VStack(alignment: .leading) {
                     if let info = viewModel.sOrderInfo {
-                        Text("\(info.driverFullName) ⭐️ \(String(format: "%.2f", info.driverRating))")
+                        let stars = info.driverRating.map { " ⭐️ \(String(format: "%.2f", $0))" } ?? ""
+                        Text(info.driverFullName + stars)
                             .font(.title3)
                             .fontWeight(.semibold)
                             .foregroundColor(.txt)
@@ -68,10 +69,11 @@ struct DriverInfoView: View {
 
 struct OrderStatusView: View {
     let status: Int
-    let distance: Double
+    /// Nil until the way that is left is known.
+    let minutesLeft: Int?
     
     var body: some View {
-        let minutes = Int((distance * 1000) / (12 * 60))
+        let minutes = minutesLeft ?? (status == 5 ? 15 : 5)
         let statusText: String
         
         switch status {
@@ -80,7 +82,7 @@ struct OrderStatusView: View {
             case 4:
                 statusText = "status_driver_waiting".localize()
             case 5:
-                statusText = "status_travel_started".localize()
+                statusText = "status_on_the_way".localize()
             default:
                 statusText = "status_driver_coming".localize()
         }
