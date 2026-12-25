@@ -40,12 +40,15 @@ final class LocationManager: NSObject, ObservableObject, CLLocationManagerDelega
     private var locationManager = CLLocationManager()
     private var isPermissionRequested = false
     
-    /// The place to use instead of the phone's own: for the test account, or a developer's test place.
+    /// The place to use instead of the phone's own. Debug builds: only a developer's test place, also for the test
+    /// account. Release builds: Tashkent for the test account.
     static var fixedPlace: CLLocationCoordinate2D? {
-        if UserDefaults.standard.string(forKey: Constants.USER_PHONE) == Constants.DEFAULT_PHONE_NUMBER {
-            return CLLocationCoordinate2D(latitude: 41.31928184188881, longitude: 69.2594939976967)
-        }
+#if DEBUG
         return TestPlace.current
+#else
+        guard UserDefaults.standard.string(forKey: Constants.USER_PHONE) == Constants.DEFAULT_PHONE_NUMBER else { return nil }
+        return CLLocationCoordinate2D(latitude: 41.31928184188881, longitude: 69.2594939976967)
+#endif
     }
     
     override init() {
