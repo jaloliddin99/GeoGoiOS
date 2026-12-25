@@ -94,6 +94,7 @@ final class MainViewModel: ObservableObject {
     func signOut() {
         generateResponse = nil
         stopSharing()
+        OrderChat.shared.disconnect()
         setDefaults()
         tracking.stop()
         DataHolder.orderId = 0
@@ -1007,6 +1008,7 @@ final class MainViewModel: ObservableObject {
     private func handleUIByOrderStatus(_ orderStatus: Int) {
         shownState = orderStatus
         coming = coming.after(state: orderStatus, isComing: nil)
+        if (2...4).contains(orderStatus) { OrderChat.shared.connect(DataHolder.orderId) }
         if !(2...3).contains(orderStatus) { stopSharing() }
         forgetDriveRoute()
         switch orderStatus {
@@ -1037,6 +1039,7 @@ final class MainViewModel: ObservableObject {
     func orderEnded() {
         endedOrder = DataHolder.orderId
         stopSharing()
+        OrderChat.shared.disconnect()
         tracking.stop()
         setDefaults()
     }

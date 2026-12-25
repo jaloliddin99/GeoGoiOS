@@ -3,3 +3,6 @@ Geo\ Go.xcodeproj/project.xcworkspace/*
 .DS_Store
 Pods/Pods.xcodeproj/xcuserdata/*
 Geo\ Go.xcworkspace/xcuserdata/*
+
+# Keys for the computer that builds the app
+Secrets.plist

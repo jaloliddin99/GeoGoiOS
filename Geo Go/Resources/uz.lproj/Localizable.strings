@@ -225,3 +225,4 @@
 "driver_knows_coming" = "Haydovchi chiqayotganingizni biladi";
 "ride_route_not_changed" = "Yo'nalishni o'zgartirib bo'lmadi. Qayta urinib ko'ring";
 "ride_route_later" = "Yo'nalishni safar boshlangandan keyin o'zgartirish mumkin";
+"chat_not_connected" = "Chat hali ulanmoqda. Qayta urinib ko‘ring.";

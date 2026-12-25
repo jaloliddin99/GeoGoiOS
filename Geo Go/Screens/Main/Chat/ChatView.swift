@@ -11,7 +11,7 @@ import SwiftUI
 
 struct ChatView: View {
     @ObservedObject var viewModel: MainViewModel
-    @StateObject private var chatViewModel = ChatViewModel()
+    @ObservedObject private var chat = OrderChat.shared
     @Environment(\.presentationMode) var presentationMode
     
     
@@ -20,16 +20,18 @@ struct ChatView: View {
             VStack(spacing: 0) {
                 NavigationHeaderView(presentationMode: presentationMode,
                                      viewModel: viewModel)
-                ChatMessagesView(messages: chatViewModel.messageObserver, viewModel: viewModel)
-                ChatInputView(chatViewModel: chatViewModel, viewModel: viewModel)
+                ChatMessagesView(messages: chat.messages, viewModel: viewModel)
+                ChatInputView(chat: chat)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .navigationBarTitleDisplayMode(.inline)
             .navigationBarHidden(true)
             .navigationBarTitle("", displayMode: .inline)
             .onAppear {
-                chatViewModel.configure(orderId: DataHolder.orderId)
+                chat.connect(DataHolder.orderId)
+                chat.isVisible = true
             }
+            .onDisappear { chat.isVisible = false }
             
         }
     }
@@ -145,9 +147,9 @@ struct CallButton: View {
 
 /// Chat Input Section
 struct ChatInputView: View {
-    @ObservedObject var chatViewModel: ChatViewModel
-    @ObservedObject var viewModel: MainViewModel
+    let chat: OrderChat
     @State private var msg: String = ""
+    @State private var isNotConnected = false
     
     var body: some View {
         HStack {
@@ -159,8 +161,14 @@ struct ChatInputView: View {
                 .padding(.horizontal, 12)
             
             Button(action: {
-                chatViewModel.sendMessage(DataHolder.orderId, msg)
-                msg = ""
+                let text = msg
+                guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+                // What could not be sent stays in the field, or comes back to it.
+                let isSent = chat.send(text) {
+                    if msg.isEmpty { msg = text }
+                    isNotConnected = true
+                }
+                if isSent { msg = "" } else { isNotConnected = true }
             }) {
                 Image(systemName: "paperplane.fill")
                     .foregroundColor(.blue)
@@ -170,6 +178,9 @@ struct ChatInputView: View {
         .padding(12)
         .background(Color.white)
         .shadow(color: .black.opacity(0.1), radius: 10)
+        .alert("chat_not_connected".localize(), isPresented: $isNotConnected) {
+            Button("OK") {}
+        }
     }
 }
 

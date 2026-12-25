@@ -227,3 +227,4 @@
 "driver_knows_coming" = "The driver knows you are coming";
 "ride_route_not_changed" = "The route could not be changed. Please try again";
 "ride_route_later" = "You can change the route once the ride has started";
+"chat_not_connected" = "The chat is still connecting. Please try again.";

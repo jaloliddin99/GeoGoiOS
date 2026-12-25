@@ -11,7 +11,6 @@ import CoreLocation
 class DataHolder {
     
     static var inHome = true
-    static var messageList: [MessageObject] = []
     static var chatId: Int = 0
 
     static var serviceTariffConstant: [ServiceTariff]? = nil

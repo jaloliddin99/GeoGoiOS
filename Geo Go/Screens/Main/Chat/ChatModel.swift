@@ -65,19 +65,9 @@ struct ChatTranslation: Codable {
     let provider: String?
 }
 
-struct ChatMessageDelivered: Codable {
-    let id: String
-    let deliveredAt: String
-}
-
 struct ChatMessageRead: Codable {
     let id: String
     let readAt: String
-}
-
-struct ChatTypingEvent: Codable {
-    let orderId: String
-    let actor: String?
 }
 
 struct MessageObject: Codable {

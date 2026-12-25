@@ -46,9 +46,10 @@ This is the server-side secret used to sign or verify chat JWTs. It must stay on
 
 Current iOS integration note:
 
-- The app reads `UserDefaults["chatToken"]`.
-- If that value is missing, it temporarily falls back to `Constants.userLoginKey`.
-- This fallback is only an integration placeholder. The chat service will reject the join if the token is not a valid chat JWT.
+- `Geo Go/Ride/OrderChat.swift` keeps the chat connected from the moment an order has a driver until it ends.
+- The token comes from `OrderChatToken.forOrder` in `Geo Go/Ride/OrderChatToken.swift`. The login key is never sent as a token.
+- The backend has no address that hands out chat tokens yet. Until it has one, a build can join only if the computer that makes it has a file `Geo Go/Ride/Secrets.plist` with the chat key under `OrderChatKey`. Git ignores that file. A build made with it carries the key, against the rule above, so it is a stopgap. Android does the same today.
+- Without that file the chat opens, but says that it is not connected and keeps the text.
 
 Example JWT payload from the API document:
 

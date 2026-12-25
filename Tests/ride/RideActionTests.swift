@@ -38,3 +38,9 @@ func rideActionTests() async {
     check("first destination", RouteChange.destination.stops(of: ["a"], with: "x"), ["x"])
     check("one more stop", RouteChange.stop.stops(of: ["a", "b", "c"], with: "x"), ["b", "x", "c"])
 }
+
+func chatTokenTests() {
+    // The expected value was made with Python's own HMAC, from the same key and times.
+    let token = OrderChatToken.create(key: "test-key", subject: "998901112233", orderId: "191000232578408", now: Date(timeIntervalSince1970: 1_700_000_000))
+    check("chat token", token, "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI5OTg5MDExMTIyMzMiLCJyb2xlIjoiY2xpZW50Iiwib3JkZXJJZHMiOlsiMTkxMDAwMjMyNTc4NDA4Il0sImlhdCI6MTcwMDAwMDAwMCwiZXhwIjoxNzAwMDIxNjAwfQ.7b2bxvugUy-f97IdFCEw2Onz6V8UG5b6ZqdInaPpF5U")
+}
