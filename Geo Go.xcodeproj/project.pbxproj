@@ -65,6 +65,7 @@
 		256EAED82C309DE900FA7A5C /* MapConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 256EAED72C309DE900FA7A5C /* MapConfig.swift */; };
 		256EAEDA2C309F9900FA7A5C /* HomeScreenDrawer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 256EAED92C309F9900FA7A5C /* HomeScreenDrawer.swift */; };
 		256EAEDC2C30A2C500FA7A5C /* DrawerBtn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 256EAEDB2C30A2C500FA7A5C /* DrawerBtn.swift */; };
+		7C1E5A0B93D24F6E8A10C5D3 /* WebRTC in Frameworks */ = {isa = PBXBuildFile; productRef = 7C1E5A0B93D24F6E8A10C5D2 /* WebRTC */; };
 		256F36EF2CFCE78C00CE3E8A /* Shimmer in Frameworks */ = {isa = PBXBuildFile; productRef = 256F36EE2CFCE78C00CE3E8A /* Shimmer */; };
 		256F370E2CFFA67000CE3E8A /* MapColors.swift in Sources */ = {isa = PBXBuildFile; fileRef = 256F370D2CFFA66900CE3E8A /* MapColors.swift */; };
 		257F40142D11E64600BB2373 /* MapHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 257F40132D11E63700BB2373 /* MapHelper.swift */; };
@@ -416,6 +417,7 @@
 				256877B42C2D5F5D0041E16A /* iPhoneNumberField in Frameworks */,
 				257F40222D13797100BB2373 /* FirebaseCrashlytics in Frameworks */,
 				25F9E97A2CFAAC0A00475A57 /* SocketIO in Frameworks */,
+				7C1E5A0B93D24F6E8A10C5D3 /* WebRTC in Frameworks */,
 				25BFDB602C33EB9700D73993 /* Lottie in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1039,6 +1041,7 @@
 				25BFDB5F2C33EB9700D73993 /* Lottie */,
 				25F9E9792CFAAC0A00475A57 /* SocketIO */,
 				256F36EE2CFCE78C00CE3E8A /* Shimmer */,
+				7C1E5A0B93D24F6E8A10C5D2 /* WebRTC */,
 				257F401F2D13797100BB2373 /* FirebaseAnalytics */,
 				257F40212D13797100BB2373 /* FirebaseCrashlytics */,
 				257F40232D13797100BB2373 /* FirebaseMessaging */,
@@ -1161,6 +1164,7 @@
 				25BFDB5E2C33EB9700D73993 /* XCRemoteSwiftPackageReference "lottie-spm" */,
 				25F9E9782CFAAC0900475A57 /* XCRemoteSwiftPackageReference "socket" */,
 				256F36ED2CFCE78C00CE3E8A /* XCRemoteSwiftPackageReference "SwiftUI-Shimmer" */,
+				7C1E5A0B93D24F6E8A10C5D1 /* XCRemoteSwiftPackageReference "Specs" */,
 				257F401E2D13797100BB2373 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
 			);
 			productRefGroup = 2568776F2C258B190041E16A /* Products */;
@@ -1536,6 +1540,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.travel";
 				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "We need your location to track the ride in the background";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "We need your location to track the ride";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "The microphone is used when you talk to your driver in the app";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_NSSupportsLiveActivitiesFrequentUpdates = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -1577,6 +1582,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.travel";
 				INFOPLIST_KEY_NSLocationAlwaysAndWhenInUseUsageDescription = "We need your location to track the ride in the background";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "We need your location to track the ride";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "The microphone is used when you talk to your driver in the app";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_NSSupportsLiveActivitiesFrequentUpdates = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -1866,6 +1872,14 @@
 				minimumVersion = 1.0.0;
 			};
 		};
+		7C1E5A0B93D24F6E8A10C5D1 /* XCRemoteSwiftPackageReference "Specs" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/webrtc-sdk/Specs.git";
+			requirement = {
+				kind = exactVersion;
+				version = 150.7871.10;
+			};
+		};
 		256F36ED2CFCE78C00CE3E8A /* XCRemoteSwiftPackageReference "SwiftUI-Shimmer" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/markiv/SwiftUI-Shimmer.git";
@@ -1915,6 +1929,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 256EAEC92C2F1CE400FA7A5C /* XCRemoteSwiftPackageReference "otpview-swiftui" */;
 			productName = OTPView;
+		};
+		7C1E5A0B93D24F6E8A10C5D2 /* WebRTC */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7C1E5A0B93D24F6E8A10C5D1 /* XCRemoteSwiftPackageReference "Specs" */;
+			productName = WebRTC;
 		};
 		256F36EE2CFCE78C00CE3E8A /* Shimmer */ = {
 			isa = XCSwiftPackageProductDependency;

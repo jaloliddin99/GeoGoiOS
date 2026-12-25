@@ -119,6 +119,11 @@ class GenerateResponse {
         sign("GET", "/client/mobile/2.2/orders/\(orderId)")
     }
 
+    /// The main server takes this signature as the passenger's login when it vouches for them to the call server.
+    func signOrder(orderId: Int64) -> GenerateReturn {
+        sign("GET", "/client/mobile/2.6/orders/\(orderId)")
+    }
+
     private func sign(_ method: String, _ path: String) -> GenerateReturn {
         let date = NaiveHmacSigner.dateSignature()
         let hmac = NaiveHmacSigner.authSignature(id: userId, key: userToken, method: method, path: "/api" + path, date: date)

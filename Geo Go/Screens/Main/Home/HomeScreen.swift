@@ -62,6 +62,7 @@ struct HomeScreen: View {
             }
             .onAppear {
                 DataHolder.inHome = true
+                InAppCalls.standBy(viewModel)
                 if viewModel.status == 0 {
                     viewModel.FLAG_LOCATION_REQUESTED = true
                     viewModel.requestUserLocation()

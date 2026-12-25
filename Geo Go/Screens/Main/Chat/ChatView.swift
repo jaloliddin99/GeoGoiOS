@@ -122,7 +122,7 @@ struct CallButton: View {
     var body: some View {
         Button(action: {
             guard let phone = viewModel.getOrderDetail else { return }
-            makePhoneCall(phone)
+            InAppCalls.callDriver(of: phone)
         }) {
             HStack {
                 Image(systemName: "phone.fill")

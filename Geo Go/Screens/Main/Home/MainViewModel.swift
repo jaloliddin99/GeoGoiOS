@@ -95,6 +95,7 @@ final class MainViewModel: ObservableObject {
         generateResponse = nil
         stopSharing()
         OrderChat.shared.disconnect()
+        Task { @MainActor in InAppCalls.logout() }
         setDefaults()
         tracking.stop()
         DataHolder.orderId = 0

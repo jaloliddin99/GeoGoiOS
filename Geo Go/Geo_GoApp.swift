@@ -19,6 +19,7 @@ struct Geo_GoApp: App {
         WindowGroup {
             if isUserLoggedIn {
                 HomeScreen()
+                    .safeAreaInset(edge: .top, spacing: 0) { ActiveCallBarHost() }
                     .onAppear {
                         requestNotificationPermissions()
                         updateLanguage()
