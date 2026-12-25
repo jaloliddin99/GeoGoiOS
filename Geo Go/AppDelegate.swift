@@ -43,7 +43,18 @@ class AppDelegate: NSObject, UIApplicationDelegate, MessagingDelegate, UNUserNot
     func userNotificationCenter(_ center: UNUserNotificationCenter,
                                 willPresent notification: UNNotification,
                                 withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
-        completionHandler([.banner, .sound, .badge])
+        // The call screen is in front already, so only the ringtone is left to the notification.
+        let isCall = notification.request.content.categoryIdentifier == IncomingCallAlert.category
+        completionHandler(isCall ? [.sound] : [.banner, .sound, .badge])
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                didReceive response: UNNotificationResponse,
+                                withCompletionHandler completionHandler: @escaping () -> Void) {
+        Task { @MainActor in
+            _ = InAppCalls.handle(response)
+            completionHandler()
+        }
     }
     
     func registerBackgroundTasks() {
