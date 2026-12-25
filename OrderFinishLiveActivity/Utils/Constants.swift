@@ -107,7 +107,7 @@ class Constants{
     static let NAVI2_URL = "https://navi2.uz.taxi/api/v1"
 
     
-    static let NAVI_BASE_URL = "https://route2.uz.taxi/route?key=9db0a28e-4851-433f-86c7-94b8a695fb18"
+    static let NAVI_BASE_URL = "https://route.uz.taxi/route?key=9db0a28e-4851-433f-86c7-94b8a695fb18"
     
     static let PAYMENT_TYPE_CASH = "cash"
     static let PAYMENT_TYPE_CARD = "credit_card"
