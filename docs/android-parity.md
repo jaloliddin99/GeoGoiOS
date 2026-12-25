@@ -8,8 +8,7 @@ was not built or run for this. "Done" and "missing" describe the code, not a tes
 
 ## State of the work (evening of 2026-12-25)
 
-All ten steps are written. Steps 1 to 9 are on the branch `android-parity`, one commit each; step 10 is one commit on top
-of it, on the branch `android-parity-calls`, so that the rest can go to GitHub while the repository is public. The Mac's
+All ten steps are written and are on `main`, the in-app calls (step 10) too. The Mac's
 chat work (`mac-work`) is merged in. The text below this section is the comparison from before the work and is kept as it
 was.
 
@@ -27,7 +26,7 @@ nothing has run on a phone yet**, and no order has been followed with this versi
 | 7 | Built | |
 | 8 | Built | A new destination or stop is chosen by searching only; Android can also choose it on the map |
 | 9 | Built, **does not connect yet** | The chat server wants a token signed for the order. See `docs/chat.md` |
-| 10 | Built, off in release builds | Only for a test server, and the driver's call reaches only an open app. See `docs/calls.md` on that branch |
+| 10 | Built, off in release builds | Only for a test server, and the driver's call reaches only an open app. See `docs/calls.md` |
 
 Also carried over: Android c6b32dcb (the route server that answers from abroad), which came after the comparison. The
 push token is still not sent to the server; see "Push notifications" below.
