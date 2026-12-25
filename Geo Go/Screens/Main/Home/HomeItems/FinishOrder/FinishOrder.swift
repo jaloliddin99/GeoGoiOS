@@ -70,6 +70,7 @@ struct DialogRateDriver: View {
             
             Spacer()
             Button(action: {
+                viewModel.rateRide(ride.id, stars: rating, comment: comment)
                 dismiss()
             }, label: {
                 GGButton(title: "send")

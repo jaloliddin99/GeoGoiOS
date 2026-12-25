@@ -45,7 +45,7 @@ struct HomeScreen: View {
                     DialogBottomCancelOrder(mainVm: viewModel)
                 }
             }
-            .sheet(item: $viewModel.finishedRide) { ride in
+            .sheet(item: $viewModel.finishedRide, onDismiss: viewModel.checkEndedRides) { ride in
                 BottomSheet {
                     DialogRateDriver(viewModel: viewModel, ride: ride)
                 }

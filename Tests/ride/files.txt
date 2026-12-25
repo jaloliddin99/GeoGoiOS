@@ -5,3 +5,4 @@ CarGlide.swift
 TariffName.swift
 DriverPhoto.swift
 RideBill.swift
+RideRatings.swift

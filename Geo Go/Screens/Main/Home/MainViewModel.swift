@@ -25,6 +25,8 @@ final class MainViewModel: ObservableObject {
     @Published var bottomSheetShown = false
     /// The ride that has just ended: its price is shown and its driver rated.
     @Published var finishedRide: EndedRide?
+    /// The ratings being sent now.
+    var ratingsTask: Task<Void, Never>?
     @Published var showBonusDialog = false
     @Published var showTariffDetailsDialog = false
     @Published var location: CLLocationCoordinate2D = DataHolder.location
@@ -73,6 +75,7 @@ final class MainViewModel: ObservableObject {
         }
         generateResponse = GenerateResponse(userId: userId, userToken: userToken, mainUrl: url)
         getClientOrders()
+        sendWaitingRatings()
         
         addressHistory()
         getBonusResponse(lat: DataHolder.location.latitude, lon: DataHolder.location.longitude)
@@ -561,6 +564,7 @@ final class MainViewModel: ObservableObject {
                         status = 2
                         self.createOrder = appetizers
                         DataHolder.orderId = appetizers.id
+                        RideMemory().rememberOpen(appetizers.id)
                         getOrderDetails(orderId: appetizers.id)
                     }
                 case .failure(let error):
@@ -640,10 +644,20 @@ final class MainViewModel: ObservableObject {
     
         
     private func filterClientOrders(res: [ShortOrderInfo]) {
-        if let order = res.max(by: { $0.state < $1.state }) {
-            DataHolder.orderId = order.id
-            getOrderDetails(orderId: order.id)
+        let running = res.filter { $0.state < 5 && $0.id != endedOrder }
+        running.forEach { RideMemory().rememberOpen($0.id) }
+        guard let order = running.max(by: { $0.state < $1.state }) else {
+            // One of them may have finished while the app was closed, and waits to be rated.
+            checkEndedRides()
+            return
         }
+        // The one on screen is followed already; only a change nobody told of is news.
+        if status > 1, let current = running.first(where: { $0.id == DataHolder.orderId }) {
+            if current.state != shownState { getOrderDetails(orderId: current.id) }
+            return
+        }
+        DataHolder.orderId = order.id
+        getOrderDetails(orderId: order.id)
     }
 
     
@@ -771,7 +785,11 @@ final class MainViewModel: ObservableObject {
             if !self.isLocationSharingEnabled { self.tracking.pause() }
         }
         center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
-            self?.tracking.resume()
+            guard let self else { return }
+            self.tracking.resume()
+            // What ended meanwhile is no longer listed, and a rating may be waiting for the internet.
+            self.getClientOrders()
+            self.sendWaitingRatings()
         }
     }
     
@@ -1045,10 +1063,11 @@ final class MainViewModel: ObservableObject {
             case 4:
                 setStatus(value: 5)
             case 5:
-                finishedRide = EndedRide(id: DataHolder.orderId)
+                askForRating(DataHolder.orderId)
                 orderEnded()
                 
             case 6, 7:
+                RideMemory().forgetOpen(DataHolder.orderId)
                 orderEnded()
                 
             default:
@@ -1057,7 +1076,7 @@ final class MainViewModel: ObservableObject {
         askForDriveRoute()
     }
     
-    private func orderEnded() {
+    func orderEnded() {
         endedOrder = DataHolder.orderId
         tracking.stop()
         setDefaults()
